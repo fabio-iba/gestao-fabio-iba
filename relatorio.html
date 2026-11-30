@@ -1,0 +1,57 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><script>window.GFI_APP='relatorio';window.GFI_LS=[]</script><script src="config.js?v=7"></script><script src="gfi.js?v=14"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Relatório da Diretoria · Gestão Fabio Iba</title>
+<style>
+:root{--bg:#F6F5F2;--surface:#fff;--ink:#16181D;--muted:#6B6F78;--line:#E7E5E0;--acc:#14305c}
+@media (prefers-color-scheme:dark){:root{--bg:#111214;--surface:#191A1E;--ink:#ECECEE;--muted:#9A9DA6;--line:#2A2B31;--acc:#7FA8F5}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Arial,Helvetica,sans-serif}
+.page{max-width:1500px;margin:0 auto;padding:28px 24px 48px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.back{font-size:13px;color:var(--muted);text-decoration:none}
+.back:hover{color:var(--ink)}
+h1{font-size:clamp(26px,3.5vw,38px);letter-spacing:-.03em;margin:6px 0 2px}
+.meta{font-size:13.5px;color:var(--muted)}
+.tabs{display:flex;gap:8px;margin:22px 0 14px;flex-wrap:wrap}
+.tabs button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:9px 16px;font:600 14px Arial,sans-serif;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.tabs small{display:block;font-weight:400;font-size:12px;opacity:.8}
+.acts{display:flex;gap:8px}
+.acts a,.acts button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:8px 14px;font:600 13px Arial,sans-serif;text-decoration:none;cursor:pointer}
+.view{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:10px;overflow:auto}
+.view img{display:block;width:100%;height:auto;border-radius:8px;cursor:zoom-in}
+.view.zoom img{width:auto;max-width:none;cursor:zoom-out}
+.dica{font-size:12.5px;color:var(--muted);margin-top:8px}
+@media print{.tabs,.acts,.back,.dica{display:none}.view{border:0;padding:0}.view img{display:block!important;page-break-after:always}}
+</style></head><body>
+<div class="page">
+<header>
+  <div><a class="back" href="index.html">← Gestão Fabio Iba</a>
+  <h1>Relatório da Diretoria</h1>
+  <div class="meta" id="meta">Carregando…</div></div>
+  <div class="acts"><a id="baixar" download>Baixar página</a><button onclick="window.print()">Imprimir</button></div>
+</header>
+<div class="tabs" role="tablist" id="tabs"></div>
+<div class="view" id="view"></div>
+<p class="dica">Clique na imagem para ampliar. Atualizado toda segunda-feira às 7h30 com os dados dos Power BI.</p>
+</div>
+<script>
+(function(){
+  var v=Date.now();
+  var INFO={"gerado":"30/11/2026","bi":"27/11/2026","periodo":"Módulos 51/2025 a 53/2026","paginas":[{"titulo":"Resultados","arquivo":"pagina-1.png","secoes":"Indicadores · Cursos e alunos · Sucesso acadêmico"},{"titulo":"Operação e iniciativas","arquivo":"pagina-2.png","secoes":"Equipe de mediação · Voz do aluno · Projetos e gestão"}]};
+  function montar(info){
+    document.getElementById('meta').textContent='Gerado em '+info.gerado+' · dados do BI de '+info.bi+' · '+info.periodo;
+    var tabs=document.getElementById('tabs'),view=document.getElementById('view'),baixar=document.getElementById('baixar');
+    tabs.innerHTML=info.paginas.map(function(p,i){return '<button role="tab" data-i="'+i+'">Página '+(i+1)+' · '+p.titulo+'<small>'+p.secoes+'</small></button>'}).join('');
+    view.innerHTML=info.paginas.map(function(p,i){return '<img alt="Relatório da diretoria, página '+(i+1)+': '+p.secoes+'" src="relatorio/'+p.arquivo+'?v='+v+'" data-i="'+i+'">'}).join('');
+    function sel(i){[].forEach.call(tabs.children,function(b,k){b.setAttribute('aria-selected',k==i)});
+      [].forEach.call(view.querySelectorAll('img'),function(im,k){im.style.display=k==i?'':'none'});
+      baixar.href='relatorio/'+info.paginas[i].arquivo;baixar.setAttribute('download','relatorio-diretoria-pagina-'+(i+1)+'.png');view.classList.remove('zoom')}
+    tabs.onclick=function(e){var b=e.target.closest('button');if(b)sel(+b.dataset.i)};
+    view.onclick=function(e){if(e.target.tagName==='IMG')view.classList.toggle('zoom')};
+    sel(0);
+  }
+  fetch('relatorio/info.json?v='+v).then(function(r){return r.ok?r.json():INFO}).catch(function(){return INFO}).then(montar);
+})();
+</script>
+</body></html>
