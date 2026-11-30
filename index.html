@@ -230,7 +230,7 @@ a.card:hover{transform:translateY(-2px);box-shadow:0 16px 32px -20px rgba(15,23,
   const $ = s => document.querySelector(s);
   const PRISTINE = document.querySelector('.page').outerHTML + '\n\n' + document.getElementById('dlg').outerHTML;
   const saved = (window.GFI_DADOS_PAGINA&&GFI_DADOS_PAGINA('hub-data'))||JSON.parse($('#hub-data').textContent);
-  if (saved && Array.isArray(saved.panels) && !saved.panels.some(p => p.url === 'relatorio.html')) saved.panels.push({id:'prel', name:'Relatório da Diretoria', category:'Relatórios', desc:'Painel semanal para a diretoria: sucesso acadêmico, mediação, voz do aluno e projetos. Atualizado toda segunda às 7h30.', url:'relatorio.html'});
+  if (saved && Array.isArray(saved.panels) && !saved.panels.some(p => p.url === 'relatorio.html')) saved.panels.push({id:'prel', name:'Relatório Coordenação', category:'Relatórios', desc:'Painel semanal para a diretoria: sucesso acadêmico, mediação, voz do aluno e projetos. Atualizado toda segunda às 7h30.', url:'relatorio.html'});
   let state = JSON.parse(JSON.stringify(saved));
   let editing = false, dirty = false, readOnly = false, editId = null, artifactNs = null, saving = false;
 
