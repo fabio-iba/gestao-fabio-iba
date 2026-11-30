@@ -68,7 +68,23 @@
    * Por isso: pedidos pequenos vão por JSONP (<script>); grandes vão por POST sem
    * leitura da resposta e o resultado é buscado depois por JSONP (op "resultado"). */
   var seqCb = 0;
+  // Com várias contas Google logadas, o Apps Script redireciona para /macros/u/N/ e o navegador bloqueia a resposta (ORB).
+  // Por isso a chamada sai primeiro por fetch SEM cookies; o <script> antigo fica como reserva.
+  function viaFetch(obj) {
+    var nome = '__gfiF';
+    return fetch(API + '?callback=' + nome + '&q=' + encodeURIComponent(JSON.stringify(obj)), { credentials: 'omit', cache: 'no-store' })
+      .then(function (r) { return r.text(); })
+      .then(function (t) {
+        var i = t.indexOf('('), j = t.lastIndexOf(')');
+        if (t.slice(0, i).trim() !== nome || i < 0 || j < i) throw new Error('resposta inesperada');
+        return JSON.parse(t.slice(i + 1, j));
+      });
+  }
   function jsonp(obj) {
+    if (window.fetch) return viaFetch(obj).catch(function () { return jsonpScript(obj); });
+    return jsonpScript(obj);
+  }
+  function jsonpScript(obj) {
     return new Promise(function (ok, no) {
       var nome = '__gfi' + Date.now().toString(36) + (seqCb++), s = document.createElement('script'), fim = false;
       var t = setTimeout(function () { limpar(); no(erro('server_unavailable', 'O servidor (Apps Script) não respondeu.')); }, 60000);
@@ -83,7 +99,7 @@
   function postGrande(corpo) {
     var rid = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
     corpo.rid = rid;
-    return fetch(API, { method: 'POST', mode: 'no-cors', body: JSON.stringify(corpo), headers: { 'Content-Type': 'text/plain;charset=utf-8' } })
+    return fetch(API, { method: 'POST', mode: 'no-cors', credentials: 'omit', body: JSON.stringify(corpo), headers: { 'Content-Type': 'text/plain;charset=utf-8' } })
       .then(function () {
         var n = 0;
         function buscar() {
@@ -117,7 +133,16 @@
   window.__gfiPre = function (j) { PRE.ok = !!(j && j.ok); PRE.data = PRE.ok ? j.data : null; };
   if (API && document.readyState === 'loading') {
     var colsPre = []; if (APP === 'inicio' || APP === 'cal') colsPre.push('paginas'); if ((window.GFI_LS || []).length) colsPre.push('navegador');
-    if (colsPre.length && (!PUBLICO || lsGet(KEY_LS))) document.write('<script src="' + API + '?callback=__gfiPre&q=' + encodeURIComponent(JSON.stringify({ op: 'listMany', key: chave(), app: APP, cols: colsPre })) + '"><\/script>');
+    if (colsPre.length && (!PUBLICO || lsGet(KEY_LS))) {
+      var urlPre = API + '?callback=__gfiPre&q=' + encodeURIComponent(JSON.stringify({ op: 'listMany', key: chave(), app: APP, cols: colsPre }));
+      var feitoPre = false;
+      try { // XHR síncrono não envia cookies a outro domínio: evita o bloqueio com várias contas Google
+        var xp = new XMLHttpRequest(); xp.open('GET', urlPre, false); xp.send();
+        var tp = xp.responseText || '', ip = tp.indexOf('('), jp = tp.lastIndexOf(')');
+        if (xp.status === 200 && tp.slice(0, ip).trim() === '__gfiPre' && jp > ip) { window.__gfiPre(JSON.parse(tp.slice(ip + 1, jp))); feitoPre = true; }
+      } catch (e) {}
+      if (!feitoPre) document.write('<script src="' + urlPre + '"><\/script>');
+    }
   }
   function apiSync(op, dados) { return PRE.ok ? PRE.data : null; }
 
