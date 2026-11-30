@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><script>window.GFI_APP='val';window.GFI_LS=["avaliacao_historico", "criterios_personalizados"]</script><script src="config.js?v=6"></script><script src="gfi.js?v=15"></script><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body><div style="background:#0F6E7A;color:#fff;padding:10px 16px;font:600 14px system-ui,sans-serif;text-align:center">A análise automática agora roda dentro do Claude, pela sua assinatura. <a href="https://claude.ai/artifact/AvtAA72g4bcro9wdWancu7" target="_blank" rel="noopener" style="color:#fff;text-decoration:underline">Abrir a Validação de Materiais no Claude →</a></div>
+<!doctype html><html><head><meta charset=utf8><script>window.GFI_APP='val';window.GFI_LS=["avaliacao_historico", "criterios_personalizados"]</script><script src="config.js?v=6"></script><script src="gfi.js?v=15"></script><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Validação de Materiais</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
@@ -466,8 +466,21 @@ ${corpo}`;
       if (atual.parecer.descritivo) status('Análise concluída. Revise as abas e salve no histórico.', 'ok');
       setTimeout(() => tab(1), 900);
     } catch (e){
+      if (e && e.code === 'sampling_disabled' && window.GFI && GFI.api){ await enfileirar(nome); return; }
       step('analise','fail'); status(sampleCopy(e), e && e.code === 'cancelled' ? 'warn' : 'err');
     }
+  }
+  // No site, a análise é feita pelo Claude da assinatura do coordenador: o pedido entra na fila
+  // (aba val__pedidos) e uma tarefa agendada avalia e grava o relatório no histórico (val__avaliacoes).
+  let ultimoFid = null, ultimoTexto = '';
+  async function enfileirar(nome){
+    const id = String(Date.now());
+    const pedido = { arquivo: nome, fileId: ultimoFid || '', texto: ultimoFid ? '' : String(ultimoTexto || '').slice(0, 40000), data: $('#dataAvaliacao').value, observacoes: $('#observacoes').value.trim(), status: 'pendente', pedidoEm: new Date().toISOString() };
+    try {
+      await GFI.api('set', { col: 'pedidos', id, data: pedido });
+      step('analise','done');
+      status('Pedido de análise enviado. O Claude avalia pelos critérios e o relatório aparece no Histórico em até 1 hora (de segunda a sexta, das 7h às 22h). Pode fechar a página.', 'ok');
+    } catch (e2){ step('analise','fail'); status('Não consegui registrar o pedido: ' + (e2 && e2.message || e2), 'err'); }
   }
 
   async function lerEAnalisar(mcp, f){
@@ -478,6 +491,7 @@ ${corpo}`;
       const t = texto(r).trim();
       if (t.length < 200) throw { code: 'tool_error', message: 'o arquivo está vazio ou num formato que não pôde ser lido.' };
       step('leitura','done');
+      ultimoFid = f.id;
       await analisar(f.title, t);
     } catch (e){
       if (!e || e.code !== 'invalid_json') { step('leitura','fail'); status(mcpCopy(e), e && e.code === 'cancelled' ? 'warn' : 'err'); }
@@ -534,6 +548,7 @@ ${corpo}`;
     if (t.length < 200){ status('Cole o texto completo do material (pelo menos alguns parágrafos).', 'warn'); return; }
     status(); $('#picks').hidden = true; resetSteps(true, true); setBusy(true);
     ctl = new AbortController();
+    ultimoFid = null; ultimoTexto = t;
     try { await analisar(nome, t); } finally { setBusy(false); }
   });
 
