@@ -23,6 +23,11 @@ h1{font-size:clamp(26px,3.5vw,38px);letter-spacing:-.03em;margin:6px 0 2px}
 .view.zoom img{width:auto;max-width:none;cursor:zoom-out}
 .dica{font-size:12.5px;color:var(--muted);margin-top:8px}
 @media print{.tabs,.acts,.back,.dica{display:none}.view{border:0;padding:0}.view img{display:block!important;page-break-after:always}}
+.med{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.med h2{font-size:18px;margin:0 0 4px}.med p{font-size:13px;color:var(--muted);margin:0 0 12px}
+.med table{width:100%;border-collapse:collapse;font-size:14.5px}.med th{font-size:12.5px;color:var(--muted);text-align:right;padding:6px 8px;border-bottom:2px solid var(--line)}
+.med th:first-child,.med td:first-child{text-align:left}.med td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line)}.med .baixa{color:#c0392b;font-weight:700}
+@media print{.med{display:none}}
 </style></head><body>
 <div class="page">
 <header>
@@ -33,6 +38,7 @@ h1{font-size:clamp(26px,3.5vw,38px);letter-spacing:-.03em;margin:6px 0 2px}
 </header>
 <div class="tabs" role="tablist" id="tabs"></div>
 <div class="view" id="view"></div>
+<section class="med" id="med" hidden></section>
 <p class="dica">Clique na imagem para ampliar. Atualizado toda segunda-feira às 7h30 com os dados dos Power BI.</p>
 </div>
 <script>
@@ -46,10 +52,24 @@ h1{font-size:clamp(26px,3.5vw,38px);letter-spacing:-.03em;margin:6px 0 2px}
     view.innerHTML=info.paginas.map(function(p,i){return '<img alt="Relatório da diretoria, página '+(i+1)+': '+p.secoes+'" src="relatorio/'+p.arquivo+'?v='+v+'" data-i="'+i+'">'}).join('');
     function sel(i){[].forEach.call(tabs.children,function(b,k){b.setAttribute('aria-selected',k==i)});
       [].forEach.call(view.querySelectorAll('img'),function(im,k){im.style.display=k==i?'':'none'});
+      var md=document.getElementById('med');md.hidden=(i!==1);if(i===1&&!md.dataset.ok)nomes(md);
       baixar.href='relatorio/'+info.paginas[i].arquivo;baixar.setAttribute('download','relatorio-diretoria-pagina-'+(i+1)+'.png');view.classList.remove('zoom')}
     tabs.onclick=function(e){var b=e.target.closest('button');if(b)sel(+b.dataset.i)};
     view.onclick=function(e){if(e.target.tagName==='IMG')view.classList.toggle('zoom')};
     sel(0);
+  }
+  function nomes(md){
+    md.innerHTML='<h2>Mediadores da equipe</h2><p>Carregando…</p>';
+    if(!window.GFI||!GFI.api){md.innerHTML='<h2>Mediadores da equipe</h2><p>Entre com a sua chave de acesso para ver os nomes.</p>';return}
+    GFI.api('listMany',{cols:['mediacao']}).then(function(r){
+      var d=((r&&r.mediacao)||[]).filter(function(x){return x.id==='atual'})[0];d=d&&d.data;
+      if(!d||!d.mediadores){md.innerHTML='<h2>Mediadores da equipe</h2><p>Sem dados ainda.</p>';return}
+      var f=function(v,c){return Number(v).toFixed(c).replace('.',',')},e=function(t){return String(t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+      md.dataset.ok=1;
+      md.innerHTML='<h2>Mediadores da equipe · nomes</h2><p>Visível só com a sua chave de acesso (os nomes não ficam nas imagens públicas). Período: '+e(d.periodo)+'; atualizado em '+e(d.atualizado)+'. Ordenado da menor para a maior nota de avaliação; em vermelho, abaixo de 4,40.</p>'
+        +'<table><tr><th>Mediador</th><th>Avaliação</th><th>Atendimento</th><th>Tempo de resposta</th></tr>'
+        +d.mediadores.map(function(m){return '<tr><td>'+e(m.nome)+'</td><td class="'+(m.aval<4.4?'baixa':'')+'">'+f(m.aval,2)+'</td><td>'+f(m.atend,2)+'</td><td>'+f(m.tmr,1)+' h</td></tr>'}).join('')+'</table>';
+    }).catch(function(){md.innerHTML='<h2>Mediadores da equipe</h2><p>Não foi possível carregar os nomes. Confira se está conectado com a sua chave.</p>'});
   }
   fetch('relatorio/info.json?v='+v).then(function(r){return r.ok?r.json():INFO}).catch(function(){return INFO}).then(montar);
 })();
