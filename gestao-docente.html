@@ -4225,6 +4225,7 @@ function distUnidades(){
   var g={};
   Object.keys(S.data.disciplinas).forEach(function(id){
     var d=S.data.disciplinas[id],c=S.data.cursos[d.cursoId];if(!d||!d.nome)return;
+    if(semAoVivo(d))return;   // sem aula ao vivo: não recebe professor na distribuição
     var mods=cursoInst(c)?['ead','estendida']:[distEhEstendida(d)?'estendida':'ead'];
     mods.forEach(function(m){
       var k=[sinChave(d),m].join('|');   // mesma disciplina (sinérgica) = um só professor por modalidade, mesmo com horários ou matrizes diferentes
@@ -4893,7 +4894,16 @@ function qdMedCoord(cid){
   return '<div class="qd-med">'+(nm.length?'Mediadores: '+esc(nm.join(', ')):'<span class="qd-med-sem">Sem mediador</span>')+' · <button type="button" class="qd-med-btn" data-act="qd-med-coord" data-id="'+esc(cid)+'">'+(nm.length?'alterar':'vincular')+'</button></div>';
 }
 // disciplinas ECT: sem aula ao vivo, não recebem professor
-function semAoVivo(d){if(!d)return false;if(d.semAoVivo===true)return true;if(d.semAoVivo===false)return false;return /^\s*ECT\b/i.test(String(d.nome||''))}
+// Regra de aula ao vivo (coordenação, 01/12/2026):
+//  matriz 2026N (ou sem matriz) -> 1º e 2º ano;  matrizes 2023 e 2026 -> bacharelado (ADM) e institucionais no 2º e 3º ano, tecnólogos só no 2º ano.
+//  Marcação manual na disciplina (semAoVivo true/false) prevalece; ECT nunca tem aula ao vivo.
+function semAoVivo(d){if(!d)return false;if(d.semAoVivo===true)return true;if(d.semAoVivo===false)return false;if(/^\s*ECT\b/i.test(String(d.nome||'')))return true;
+  var n=parseInt(String(d.ano||''),10);if(!n)return false;
+  var mt=String(d.matriz||'').trim().toUpperCase(),n26=!mt||/N$/.test(mt);
+  if(n26)return !(n===1||n===2);
+  var c=S.data.cursos[d.cursoId]||{},inst=d.cursoId==='curso-institucionais'||/institucion/i.test(c.nome||''),bach=d.cursoId==='curso-administracao'||/^administra/i.test(String(c.nome||'').trim());
+  if(bach||inst)return !(n===2||n===3);
+  return n!==2;}
 function qdMarcarAoVivo(did,sem){var d=S.data.disciplinas[did];if(!d)return;var k=sinChave(d),irm=Object.keys(S.data.disciplinas).filter(function(i){return i===did||sinChave(S.data.disciplinas[i])===k});gravar(function(){return Promise.all(irm.map(function(i){return S.db.doc('disciplinas/'+i).update({semAoVivo:sem})}))},sem?'"'+d.nome+'" marcada como sem aula ao vivo.':'"'+d.nome+'" volta a receber professor.').then(function(ok){if(ok){irm.forEach(function(i){S.data.disciplinas[i].semAoVivo=sem});render()}})}
 function qdCelProf(x){
   var adm=S.isAdmin&&S.canWrite,d=x.d;
