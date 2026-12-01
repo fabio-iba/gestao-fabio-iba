@@ -4895,12 +4895,11 @@ function qdMedCoord(cid){
 }
 // disciplinas ECT: sem aula ao vivo, não recebem professor
 // Regra de aula ao vivo (coordenação, 01/12/2026):
-//  matriz 2026N -> 1º e 2º ano (disciplina sem matriz marcada: regra não se aplica);  matrizes 2023 e 2026 -> bacharelado (ADM) e institucionais no 2º e 3º ano, tecnólogos só no 2º ano.
+//  matriz 2026N -> 1º e 2º ano (sem o campo matriz = 2026N);  matrizes 2023 e 2026 -> bacharelado (ADM) e institucionais no 2º e 3º ano, tecnólogos só no 2º ano.
 //  Marcação manual na disciplina (semAoVivo true/false) prevalece; ECT nunca tem aula ao vivo.
 function semAoVivo(d){if(!d)return false;if(d.semAoVivo===true)return true;if(d.semAoVivo===false)return false;if(/^\s*ECT\b/i.test(String(d.nome||'')))return true;
   var n=parseInt(String(d.ano||''),10);if(!n)return false;
-  var mt=String(d.matriz||'').trim().toUpperCase();
-  if(!mt)return false;   // sem matriz marcada: a regra por ano não se aplica (aguardando definição)
+  var mt=String(d.matriz||'2026N').trim().toUpperCase();   // sem o campo = Matriz 2026N (padrão do painel, aba Matrizes)
   if(/N$/.test(mt))return !(n===1||n===2);
   var c=S.data.cursos[d.cursoId]||{},inst=d.cursoId==='curso-institucionais'||/institucion/i.test(c.nome||''),bach=d.cursoId==='curso-administracao'||/^administra/i.test(String(c.nome||'').trim());
   if(bach||inst)return !(n===2||n===3);
