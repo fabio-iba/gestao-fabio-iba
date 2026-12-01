@@ -1,4 +1,5 @@
-<!doctype html><html><head><meta charset=utf8><script>window.GFI_APP='gd';window.GFI_LS=[]</script><script src="config.js?v=6"></script><script src="gfi.js?v=15"></script><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><script>window.GFI_APP='gd';window.GFI_LS=[]</script><script src="config.js?v=6"></script><script src="gfi.js?v=15"></script><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.bd-inst td{background:#F5F3FF}.bd-inst input,.bd-inst select{font-weight:700}.bd-inst-tag{font-size:11px;font-weight:700;color:#5B21B6;margin-top:3px;text-transform:uppercase;letter-spacing:.04em}
+</style></head><body>
 <!doctype html>
 <html lang="pt-BR">
 <head>
@@ -1419,7 +1420,8 @@ function htmlBancoDados(f,nq){
   var adm=S.isAdmin&&S.canWrite;
   f=f||{};nq=nq||'';
   var Dall=Object.keys(S.data.disciplinas).map(function(id){return Object.assign({id:id},S.data.disciplinas[id])}).filter(function(d){
-    if(f.curso&&d.cursoId!==f.curso)return false;
+    // com um curso escolhido, as disciplinas institucionais (comuns a todos os cursos) também aparecem, destacadas
+    if(f.curso&&d.cursoId!==f.curso&&!(cursoInst(S.data.cursos[d.cursoId])&&!cursoInst(S.data.cursos[f.curso])))return false;
     if(f.modulo==='__sem__'){if(d.modulo)return false}
     else if(f.modulo&&d.modulo!==f.modulo)return false;
     if(nq&&norm(d.nome).indexOf(nq)<0)return false;
@@ -1433,17 +1435,18 @@ function htmlBancoDados(f,nq){
     +'<div class="bd-mats" role="group" aria-label="Matriz">'+[''].concat(listaMatrizes()).map(function(m){var n=Object.keys(S.data.disciplinas).filter(function(i){return !m||matrizDe(S.data.disciplinas[i])===m}).length;return '<button type="button" class="bd-mat'+((S.bdMat||'')===m?' on':'')+'" data-act="bd-mat" data-mat="'+esc(m)+'" aria-pressed="'+((S.bdMat||'')===m)+'">'+(m?'Matriz '+esc(m):'Todas as matrizes')+' <small>'+n+'</small></button>'}).join('')+'</div>';
   if(!ordemMod.length)return html+'<p class="muted">Nenhuma disciplina cadastrada ainda.</p>';
   ordemMod.forEach(function(mod){
-    var lista=porMod[mod].sort(function(a,b){var ca=(S.data.cursos[a.cursoId]||{}).nome||'',cb=(S.data.cursos[b.cursoId]||{}).nome||'';return ca.localeCompare(cb,'pt-BR')||cmpDisc(a,b)});
+    var lista=porMod[mod].sort(function(a,b){if(f.curso)return cmpDisc(a,b);var ca=(S.data.cursos[a.cursoId]||{}).nome||'',cb=(S.data.cursos[b.cursoId]||{}).nome||'';return ca.localeCompare(cb,'pt-BR')||cmpDisc(a,b)});
     var cm=corMod(mod==='__sem__'?'':mod);
     html+='<div class="bd-mod"><div class="bd-modh '+cm+'"><strong>'+esc(mod==='__sem__'?'Sem módulo':mod)+'</strong><small>'+lista.length+' '+pl(lista.length,'disciplina','disciplinas')+'</small></div>'
       +'<div class="tabela-wrap"><table class="lista bd-tab"><thead><tr><th>Curso</th><th>Matriz</th><th>Ano</th><th>Ordem</th><th>Disciplina</th><th>Hora</th><th></th></tr></thead><tbody>'
       +lista.map(function(d){
-        return '<tr>'
+        var inst=f.curso&&d.cursoId!==f.curso;
+        return '<tr'+(inst?' class="bd-inst"':'')+'>'
           +'<td><select data-bd-id="'+esc(d.id)+'" data-bd-campo="cursoId"'+(adm?'':' disabled')+'>'+optsCursos(d.cursoId)+'</select></td>'
           +'<td><select data-bd-id="'+esc(d.id)+'" data-bd-campo="matriz"'+(adm?'':' disabled')+'>'+optsMatriz(matrizDe(d))+'</select></td>'
           +'<td><input data-bd-id="'+esc(d.id)+'" data-bd-campo="ano" value="'+esc(d.ano||'')+'" class="bd-cel bd-w-sm"'+(adm?'':' disabled')+'></td>'
           +'<td><input type="number" min="1" step="1" data-bd-id="'+esc(d.id)+'" data-bd-campo="ordem" value="'+(temValor(d.ordem)?esc(d.ordem):'')+'" class="bd-cel bd-w-sm"'+(adm?'':' disabled')+'></td>'
-          +'<td><input data-bd-id="'+esc(d.id)+'" data-bd-campo="nome" value="'+esc(d.nome||'')+'" class="bd-cel bd-w-lg"'+(adm?'':' disabled')+'></td>'
+          +'<td><input data-bd-id="'+esc(d.id)+'" data-bd-campo="nome" value="'+esc(d.nome||'')+'" class="bd-cel bd-w-lg"'+(adm?'':' disabled')+'>'+(inst?'<div class="bd-inst-tag">Institucional</div>':'')+'</td>'
           +'<td><input data-bd-id="'+esc(d.id)+'" data-bd-campo="hora" value="'+esc(d.hora||'')+'" class="bd-cel bd-w-sm"'+(adm?'':' disabled')+'></td>'
           +'<td>'+(adm?'<button type="button" class="bd-x" data-act="excluir-disc" data-id="'+esc(d.id)+'" aria-label="Excluir '+esc(d.nome||'esta disciplina')+'" title="Excluir esta disciplina">✕</button>':'')+'</td>'
           +'</tr>';
