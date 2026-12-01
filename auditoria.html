@@ -31,7 +31,7 @@ a.home,button{font:inherit;font-weight:700;border-radius:99px;padding:9px 16px;b
   <div id="out"></div>
 </div>
 <script>
-function temAoVivo(d,C){if(!d)return false;if(d.semAoVivo===true)return false;if(d.semAoVivo===false)return true;if(/^\s*ECT\b/i.test(String(d.nome||'')))return false;var n=parseInt(String(d.ano||''),10);if(!n)return true;var mt=String(d.matriz||'2026N').trim().toUpperCase();if(/N$/.test(mt))return n===1||n===2;var c=(C||{})[d.cursoId]||{};if(d.cursoId==='curso-administracao'||d.cursoId==='curso-institucionais'||/^administra|institucion/i.test(String(c.nome||'').trim()))return n===2||n===3;return n===2}
+function temAoVivo(d,C){if(!d)return false;if(d.semAoVivo===true)return false;if(d.semAoVivo===false)return true;if(/^\s*ECT\b/i.test(String(d.nome||'')))return false;var n=parseInt(String(d.ano||''),10);if(!n)return true;var mt=String(d.matriz||'2026N').trim().toUpperCase();if(/N$/.test(mt)||mt==='2027')return n===1||n===2;var c=(C||{})[d.cursoId]||{};if(d.cursoId==='curso-administracao'||d.cursoId==='curso-institucionais'||/^administra|institucion/i.test(String(c.nome||'').trim()))return n===2||n===3;return n===2}
 
 (function(){
 'use strict';
