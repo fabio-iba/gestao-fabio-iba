@@ -1435,12 +1435,13 @@ function htmlBancoDados(f,nq){
     +'<div class="bd-mats" role="group" aria-label="Matriz">'+[''].concat(listaMatrizes()).map(function(m){var n=Object.keys(S.data.disciplinas).filter(function(i){return !m||matrizDe(S.data.disciplinas[i])===m}).length;return '<button type="button" class="bd-mat'+((S.bdMat||'')===m?' on':'')+'" data-act="bd-mat" data-mat="'+esc(m)+'" aria-pressed="'+((S.bdMat||'')===m)+'">'+(m?'Matriz '+esc(m):'Todas as matrizes')+' <small>'+n+'</small></button>'}).join('')+'</div>';
   if(!ordemMod.length)return html+'<p class="muted">Nenhuma disciplina cadastrada ainda.</p>';
   ordemMod.forEach(function(mod){
-    var lista=porMod[mod].sort(function(a,b){if(f.curso)return cmpDisc(a,b);var ca=(S.data.cursos[a.cursoId]||{}).nome||'',cb=(S.data.cursos[b.cursoId]||{}).nome||'';return ca.localeCompare(cb,'pt-BR')||cmpDisc(a,b)});
+    // institucionais diluídas: ordena por ano, ordem, curso e matriz (não agrupa por curso)
+    var lista=porMod[mod].sort(function(a,b){var ca=(S.data.cursos[a.cursoId]||{}).nome||'',cb=(S.data.cursos[b.cursoId]||{}).nome||'';return anoNum(a.ano)-anoNum(b.ano)||ordNum(a)-ordNum(b)||ca.localeCompare(cb,'pt-BR')||String(matrizDe(a)).localeCompare(String(matrizDe(b)))||byNome(a,b)});
     var cm=corMod(mod==='__sem__'?'':mod);
     html+='<div class="bd-mod"><div class="bd-modh '+cm+'"><strong>'+esc(mod==='__sem__'?'Sem módulo':mod)+'</strong><small>'+lista.length+' '+pl(lista.length,'disciplina','disciplinas')+'</small></div>'
       +'<div class="tabela-wrap"><table class="lista bd-tab"><thead><tr><th>Curso</th><th>Matriz</th><th>Ano</th><th>Ordem</th><th>Disciplina</th><th>Hora</th><th></th></tr></thead><tbody>'
       +lista.map(function(d){
-        var inst=f.curso&&d.cursoId!==f.curso;
+        var inst=cursoInst(S.data.cursos[d.cursoId]);
         return '<tr'+(inst?' class="bd-inst"':'')+'>'
           +'<td><select data-bd-id="'+esc(d.id)+'" data-bd-campo="cursoId"'+(adm?'':' disabled')+'>'+optsCursos(d.cursoId)+'</select></td>'
           +'<td><select data-bd-id="'+esc(d.id)+'" data-bd-campo="matriz"'+(adm?'':' disabled')+'>'+optsMatriz(matrizDe(d))+'</select></td>'
