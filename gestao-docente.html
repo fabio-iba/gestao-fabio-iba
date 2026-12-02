@@ -697,11 +697,12 @@ tr.dist-row[hidden]{display:none}
 'use strict';
 
 /* ---------- constantes ---------- */
-var ATIVIDADES=['AE2','AE3','MAPA','Slides','Estudo de caso','Vídeos explicativos'];
+var ATIVIDADES=['AE2','AE3','MAPA','Atividade Discursiva','Slides','Estudo de caso','Vídeos explicativos'];
 var ATV={
   'AE2':{rot:'AE2 - 10 objetivas',qtd:10,un:'questões objetivas',unc:'questões',udet:'objetivas',chave:'Questões',padrao:true},
   'AE3':{rot:'AE3 - 10 objetivas',qtd:10,un:'questões objetivas',unc:'questões',udet:'objetivas',chave:'Questões',padrao:true},
   'MAPA':{rot:'MAPA - 01 atividade',padrao:true},
+  'Atividade Discursiva':{rot:'Atividade Discursiva - 01 atividade',padrao:true},
   'Slides':{rot:'Slides - 04 slides',qtd:4,un:'slides',unc:'slides',udet:'slides',chave:'Slides',fixo:true,padrao:true},
   'Estudo de caso':{rot:'Estudo de caso - 01 vídeo + 01 slide',padrao:true},
   'Vídeos explicativos':{rot:'Vídeo explicativo do Mapa - 01 vídeo',padrao:false}
@@ -775,7 +776,7 @@ function rotSemanaMod(mod){var s=semanaDoModulo(mod);if(!s)return '';if(s.n<1)re
 function aulas10(iniIso){var ini=isoSegunda(iniIso),out={};['sem2','sem3','sem4','sem5'].forEach(function(ch,off){out[ch]={d1:{},d2:{}};
   [1,2,3,4].forEach(function(n){out[ch].d1[n]=isoAdd(ini,(2*n-2)*7+off);out[ch].d2[n]=isoAdd(ini,(2*n-1)*7+off)})});return out}
 // prazos automáticos das entregas a partir do início do módulo (critério do cronograma 2026; iguais para a 1ª e a 2ª disciplina)
-var PRAZO_REGRAS=[['mapaAe1',-38,'Mapa'],['ae2Ae3',-31,'AE2 e AE3'],['estudoCaso',-36,'Gravação - Estudo de caso'],['videosMapa',-12,'Vídeo explicativo Mapa'],['videosAe1',-12,'Vídeos AE1'],['slides',-5,'04 Slides + Roteiro']];
+var PRAZO_REGRAS=[['mapaAe1',-38,'Mapa'],['ae2Ae3',-31,'AE2 e AE3'],['discursiva',-31,'Atividade Discursiva'],['estudoCaso',-36,'Gravação - Estudo de caso'],['videosMapa',-12,'Vídeo explicativo Mapa'],['videosAe1',-12,'Vídeos AE1'],['slides',-5,'04 Slides + Roteiro']];
 var FERIADOS=['2026-01-01','2026-02-17','2026-04-03','2026-04-21','2026-05-01','2026-06-04','2026-09-07','2026-10-12','2026-11-02','2026-11-20','2026-12-25','2027-01-01','2027-02-08','2027-02-09','2027-03-26','2027-04-21','2027-05-01','2027-05-10','2027-05-27','2027-05-28','2027-09-06','2027-09-07','2027-10-11','2027-10-12','2027-11-01','2027-11-02','2027-11-15','2027-11-20','2027-12-25']; // 2027: feriados e pontes do Calendário Acadêmico 2027 (04/11/2026)
 var FERIADO_NOME={'2027-01-01':'Confraternização Universal','2027-02-08':'Ponte de Carnaval','2027-02-09':'Carnaval','2027-03-26':'Sexta-feira Santa','2027-04-21':'Tiradentes','2027-05-01':'Dia do Trabalho','2027-05-10':'Aniversário de Maringá','2027-05-27':'Corpus Christi','2027-05-28':'Ponte de Corpus Christi','2027-09-06':'Ponte da Independência','2027-09-07':'Independência do Brasil','2027-10-11':'Ponte de N. Sra. Aparecida','2027-10-12':'Nossa Senhora Aparecida','2027-11-01':'Ponte de Finados','2027-11-02':'Finados','2027-11-15':'Proclamação da República','2027-11-20':'Consciência Negra','2027-12-25':'Natal'};
 // aula mantida em feriado/ponte (gravada com antecedência): só sinaliza
@@ -1504,6 +1505,7 @@ function htmlGradeEntregas(){
       +linhaItem('mapaAe1','Mapa','Discursiva','1')
       +linhaItem('ae2Ae3','AE2','Objetiva','10')
       +linhaItem('ae2Ae3','AE3','Objetiva','10')
+      +linhaItem('discursiva','Atividade Discursiva','Discursiva','1')
       +'<tr><td colspan="7" class="ge-sep"></td></tr>'
       +linhaUnica('04 Slides + Roteiro','slides','')
       +'<tr><td colspan="7" class="ge-sep"></td></tr>'
@@ -1571,9 +1573,9 @@ function entregasLocalCompleta(){
       // prazo vazio ou de outro ano letivo (anterior a 60 dias do início): usa o critério do calendário
       if(pzA)Object.keys(pzA).forEach(function(k){var x=dd[k]=dd[k]||{};if(!x.prazo||x.prazo<isoAdd(doc.inicio,-60))x.prazo=pzA[k]});
       out[n]={
-        prazo:{MAPA:geValor(dd,'mapaAe1.prazo'),AE2:geValor(dd,'ae2Ae3.prazo'),AE3:geValor(dd,'ae2Ae3.prazo'),
+        prazo:{MAPA:geValor(dd,'mapaAe1.prazo'),'Atividade Discursiva':geValor(dd,'discursiva.prazo'),AE2:geValor(dd,'ae2Ae3.prazo'),AE3:geValor(dd,'ae2Ae3.prazo'),
           Slides:geValor(dd,'slides.prazo'),'Vídeos explicativos':geValor(dd,'videosMapa.prazo'),'Estudo de caso':geValor(dd,'estudoCaso.prazo')},
-        entregue:{MAPA:geValor(dd,'mapaAe1.entregue'),AE2:geValor(dd,'ae2Ae3.entregue'),AE3:geValor(dd,'ae2Ae3.entregue'),
+        entregue:{MAPA:geValor(dd,'mapaAe1.entregue'),'Atividade Discursiva':geValor(dd,'discursiva.entregue'),AE2:geValor(dd,'ae2Ae3.entregue'),AE3:geValor(dd,'ae2Ae3.entregue'),
           Slides:geValor(dd,'slides.entregue'),'Vídeos explicativos':geValor(dd,'videosMapa.entregue'),'Estudo de caso':geValor(dd,'estudoCaso.entregue')},
         aulas:[1,2,3,4].map(function(k){return geValor(dd,'aulas.'+k)}),
         dias:['sem2','sem3','sem4','sem5'].reduce(function(o,ch){o[ch]=[1,2,3,4].map(function(k){return geValor(doc,ch+'.d'+n+'.'+k)});return o},{})
@@ -1788,6 +1790,7 @@ function peCampo(rot){
   if(k.indexOf('videoexplicativoae1')>=0)return null;   // deixou de ser encomendado
   if(k.indexOf('videoexplicativomapa')>=0)return 'videosMapa';
   if(k.indexOf('estudodecaso')>=0)return 'estudoCaso';
+  if(k.indexOf('atividadediscursiva')>=0)return 'discursiva';
   return null;
 }
 function peParseAba(rows){
@@ -3451,7 +3454,7 @@ function abrirRelatorio(){
   var marc=function(m){return com[m]&&(!S.f.modulo||S.f.modulo===m)};
   if(!mods.some(marc))mods.forEach(function(m){if(com[m])marc=function(x){return !!com[x]}});
   abrir('<div class="dlg-in"><h2 id="dlg-titulo">Relatórios de entregas</h2>'
-    +'<p class="muted" style="margin-bottom:12px">Uma página por módulo: entregues x encomendadas em todas as entregas (AE2, AE3, MAPA, Slides, Estudo de caso e Vídeos explicativos), onde estão os atrasos e o total entregue por disciplina.</p>'
+    +'<p class="muted" style="margin-bottom:12px">Uma página por módulo: entregues x encomendadas em todas as entregas (AE2, AE3, MAPA, Atividade Discursiva, Slides, Estudo de caso e Vídeos explicativos), onde estão os atrasos e o total entregue por disciplina.</p>'
     +'<div class="fld full"><div class="linha" style="align-items:center;justify-content:space-between"><span><b>Módulos</b> <span class="muted">(escolha um ou mais)</span></span><button type="button" class="btn mini" data-act="im-todos" data-grupo="rmod">Marcar / desmarcar todos</button></div><div class="checks">'
     +mods.map(function(m){return '<label><input type="checkbox" name="rmod" value="'+esc(m)+'"'+(marc(m)?' checked':'')+'> <span class="mbadge '+(m==='__sem__'?'msem':corMod(m))+'">'+esc(m==='__sem__'?'Sem módulo':m)+'</span>'+(com[m]?'':' <span class="muted">(sem entregas)</span>')+'</label>'}).join('')
     +'</div></div>'
