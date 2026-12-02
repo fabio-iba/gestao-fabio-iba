@@ -4850,8 +4850,8 @@ function qdDados(f){
     var proprias=todas.filter(function(d){return d.cursoId===c.id&&okMod(d)&&matrizDe(d)===m});
     if(!proprias.length&&m!==MATRIZ_PADRAO&&!todas.some(function(d){return d.cursoId===c.id&&matrizDe(d)===m})){inst=inst0;return}
     var ch=function(d){return norm(d.nome)+'|'+(d.modulo||'')+'|'+(d.ano||'')},ja={};proprias.forEach(function(d){ja[ch(d)]=1});
-    var lista=proprias.concat(cursoInst(c)?[]:inst.filter(function(d){return !ja[ch(d)]})).map(function(d){var l=profsDe(d);return {d:d,inst:instIds.indexOf(d.cursoId)>=0,profs:qdProfTxt(l),tem:l.length>0,al:l}});
-    lista.forEach(function(x){if(unicas[x.d.id])return;unicas[x.d.id]=1;if(x.tem)nCom++;else nSem++});
+    var lista=proprias.concat(cursoInst(c)?[]:inst.filter(function(d){return !ja[ch(d)]})).map(function(d){var l=semAoVivo(d)?[]:profsDe(d);return {d:d,inst:instIds.indexOf(d.cursoId)>=0,profs:qdProfTxt(l),tem:l.length>0,al:l}});
+    lista.forEach(function(x){if(unicas[x.d.id])return;unicas[x.d.id]=1;if(x.tem)nCom++;else if(!semAoVivo(x.d))nSem++});
     if(f.sit==='sem')lista=lista.filter(function(x){return !x.tem});else if(f.sit==='com')lista=lista.filter(function(x){return x.tem});
     lista.sort(function(a,b){return anoNum(a.d.ano)-anoNum(b.d.ano)||natural(a.d.modulo||'',b.d.modulo||'')||ordNum(a.d)-ordNum(b.d)||byNome(a.d,b.d)});
     if(lista.length)grupos.push({curso:c,matriz:m,titulo:c.nome+' · Matriz '+m,linhas:lista});
@@ -5017,7 +5017,7 @@ function pdfMatriz(D){
     QD.grupos.forEach(function(g,gi){
       if(gi>0){nova();ret(0,H-6,W,6,ROXO);y-=10}
       var hC=30;ret(M,y-hC,LW,hC,ROXOF);ret(M,y-hC,4,hC,ROXO);tx(g.titulo||g.curso.nome,M+14,y-19.5,13,true,ROXO);
-      var sem=g.linhas.filter(function(x){return !x.tem}).length,qt=g.linhas.length+' '+pl(g.linhas.length,'disciplina','disciplinas')+(sem?' · '+sem+' sem professor':'');tx(qt,W-M-10-pdfW(qt,9,false),y-19,9,false,CZ);
+      var sem=g.linhas.filter(function(x){return !x.tem&&!semAoVivo(x.d)}).length,qt=g.linhas.length+' '+pl(g.linhas.length,'disciplina','disciplinas')+(sem?' · '+sem+' sem professor':'');tx(qt,W-M-10-pdfW(qt,9,false),y-19,9,false,CZ);
       y-=hC+8;cabTabela();
       var anoAnt=null,zebra=false;
       g.linhas.forEach(function(x){
