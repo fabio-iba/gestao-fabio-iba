@@ -18,7 +18,7 @@ function doGet(e) {
   if (req.op === 'resultado') {
     // resultado de um pedido grande enviado antes por POST (rid)
     var pm = /^([\w-]+)\.([a-z0-9]+)$/i.exec(String(req.portal || ''));
-    if (req.key !== PROPS.getProperty('CHAVE') && !(req.key && req.key === tokenCopia('leitor')) && !(pm && codProf(pm[1]) === pm[2].toLowerCase())) res = { ok: false, code: 'not_granted', message: 'Chave de acesso incorreta.' };
+    if (req.key !== PROPS.getProperty('CHAVE') && !(req.key && (req.key === tokenCopia('leitor') || Object.keys(COPIAS).some(function (c) { return req.key === tokenCopia(c); }))) && !(pm && codProf(pm[1]) === pm[2].toLowerCase())) res = { ok: false, code: 'not_granted', message: 'Chave de acesso incorreta.' };
     else { var t = CacheService.getScriptCache().get('rid_' + req.rid); res = t ? JSON.parse(t) : { ok: false, code: 'pending', message: 'Aguardando.' }; }
   } else res = tratar(req);
   return responder(res, cb);
@@ -487,13 +487,13 @@ function acessoCopia(req) {
     if (op === 'listMany') { clonarSeVazio(app); return { ok: true, data: listMany(app, req.cols || []) }; }
     if (op === 'set' || op === 'update' || op === 'delete') return comTrava(function () { return { ok: true, data: gravar(req) }; });
     if (op === 'batch') {
-      if ((req.ops || []).some(function (o) { return o.app !== app; })) return { ok: false, code: 'not_granted', message: 'Operação fora deste painel.' };
+      if ((req.ops || []).some(function (o) { return o.app !== app; })) return { ok: false, code: 'invalid_argument', message: 'Operação fora deste painel.' };
       return comTrava(function () { (req.ops || []).forEach(gravar); return { ok: true }; });
     }
     if (op === 'upload') return { ok: true, data: upload(req) };
     if (op === 'arquivo') return { ok: true, data: baixarArquivo(req.id) };
     if (op === 'ia') return { ok: true, data: ia(req.prompt, req.max) };
-    return { ok: false, code: 'not_granted', message: 'Operação não permitida neste painel.' };
+    return { ok: false, code: 'invalid_argument', message: 'Operação não permitida neste painel.' };
   } catch (err) { return { ok: false, code: err.code || 'internal', message: String(err.message || err) }; }
 }
 /* ---------- Link de visualização (espelho somente leitura, ex.: Nayara) ----------
