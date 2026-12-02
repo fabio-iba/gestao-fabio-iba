@@ -3205,13 +3205,13 @@ function abrirMedAloc(pid,did){
   var atuais=medIdsAloc(pid,did);
   abrir('<div class="dlg-in"><h2 id="dlg-titulo">Mediadores desta alocação</h2>'
     +'<p class="muted" style="margin-bottom:12px"><b>'+esc(prof.nome)+'</b> em <b>'+esc(disc.nome)+'</b>'+(disc.modulo?' <span class="mbadge '+corMod(disc.modulo)+'">'+esc(disc.modulo)+'</span>':'')+'. A mudança vale só para esta disciplina.</p>'
-    +'<div class="fld full"><span>Mediadores (um ou mais, sem limite)</span>'+htmlMedCheck(atuais,null)+'</div>'
+    +'<div class="fld full"><span>Mediadores (opcional: pode deixar sem nenhum e escolher depois)</span>'+htmlMedCheck(atuais,null)+'</div>'
     +'<p class="erro" id="dlg-erro" role="alert"></p>'+rodape()+'</div>');
   atualizarContMed();
   dlg._onInput=function(){atualizarContMed()};
   dlg._salvar=function(){
     var ids=marcadosMed();
-    if(!ids.length)return erroDlg('Selecione ao menos um mediador.');
+    // sem mediador é permitido: será escolhido depois
     G('dlg-salvar').disabled=true;
     return gravar(function(){return S.db.doc('alocacoes/'+pid+'__'+did).set(Object.assign({professorId:pid,disciplinaId:did,mediadorIds:ids,atualizadoEm:new Date().toISOString(),por:meuId()},camposAlocacao(pid,did)))},'Mediadores da alocação atualizados.')
       .then(function(ok){if(ok)fechar();else G('dlg-salvar').disabled=false});
