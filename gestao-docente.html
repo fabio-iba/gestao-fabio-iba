@@ -2899,6 +2899,7 @@ function pdfMediacao(d){
     ['Disciplina',d.disciplina],
     [String(d.curso||'').indexOf(',')>=0?'Cursos e módulo':'Curso e módulo',[d.curso,d.modulo].filter(Boolean).join(' · ')||'—'],
     ['Ano e ordem',[d.ano,d.ordem].filter(Boolean).join(' · ')||'—'],
+    ['Horário da aula',d.horario||'—'],
     ['Professor(a)',d.professor],
     ['E-mail do professor(a)',d.email],
     ['Celular do professor(a)',d.celular||'não cadastrado']
@@ -2943,7 +2944,7 @@ function dadosMediacao(prof,disc,curso,ents,aulas,meds,al){
   var grupos=agruparAulasPorDia(al||{datasAulas:aulas});
   return {
     emissao:dataExtenso(hoje()),disciplina:disc.nome,curso:ehCluster(disc,al)?'Cluster':(nomesCursos(curso.id,cursosSinIds(al))||curso.nome),modulo:disc.modulo||'',
-    ano:disc.ano?disc.ano+' ano':'',ordem:temValor(disc.ordem)?disc.ordem+'ª disciplina':'',
+    ano:disc.ano?disc.ano+' ano':'',ordem:temValor(disc.ordem)?disc.ordem+'ª disciplina':'',horario:Number(disc.ordem)===1?'Início às 19h e término às 20h30':Number(disc.ordem)===2?'Início às 20h40 e término às 22h10':'',
     professor:prof.nome,email:emailValido(prof.email)?prof.email:'não cadastrado',celular:prof.celular?fmtCel(prof.celular):'não cadastrado',
     entregas:ents.map(function(e){return {rot:e.rot,data:e.prazo?dataExtenso(e.prazo):'Data não definida'}}),
     aulas:arr.map(function(x,n){return {n:'Aula '+(n+1),dia:x?diaSemanaExt(x):'',data:x?dataExtenso(x):'Data não informada'}}),
