@@ -93,7 +93,7 @@ function verificar(){
     vals(D).forEach(function(d){var k=sk(d);(grupos[k]=grupos[k]||[]).push(d)});
     Object.keys(grupos).forEach(function(k){var ds=grupos[k],profs={},porTipo={},meds={},temAloc=false;
       ds.forEach(function(d){(alocPorDisc[d.id]||[]).forEach(function(a){temAloc=true;if(a.professorId){profs[a.professorId]=1;var tp=a.tipo||'ead';(porTipo[tp]=porTipo[tp]||{})[a.professorId]=1}(a.mediadorIds||[]).forEach(function(x){meds[x]=1})})});
-      var d0=raiz(ds[0]),aoVivo=!d0.semAoVivo&&(String(d0.ordem)==='1'||String(d0.ordem)==='2');
+      var d0=raiz(ds[0]),aoVivo=ds.some(function(x){x=raiz(x);return !x.semAoVivo&&(String(x.ordem)==='1'||String(x.ordem)==='2')});
       // EAD e estendida são turmas diferentes: só acusa dois professores na mesma modalidade
       Object.keys(porTipo).forEach(function(tp){var ps=Object.keys(porTipo[tp]);if(ps.length>1)add('Turma sinérgica com professores diferentes',d0.nome+' · '+d0.modulo+' · '+d0.ordem+'ª · '+(d0.hora||'')+' · '+(tp==='estendida'?'Estendida':'EAD')+' → '+ps.map(nomeP).join(' × '))});
       if(aoVivo&&!Object.keys(profs).length)add('Disciplina com aula ao vivo sem professor',d0.nome+' · '+d0.modulo+' · '+d0.ordem+'ª · '+(d0.hora||'')+' ('+ds.map(function(d){return C[d.cursoId]?C[d.cursoId].nome:'?'}).filter(function(x,i,a){return a.indexOf(x)===i}).join(', ')+')');
