@@ -2053,7 +2053,7 @@ function cursoInst(c){return /institucion/.test(norm(c&&c.nome||''))}
 function cursosDaChave(d){if(!d||!d.nome)return [];var k=sinChave(d),s={};if(!k)return [];Object.keys(S.data.disciplinas).forEach(function(i){var x=S.data.disciplinas[i];if(x&&x.nome&&!cursoInst(S.data.cursos[x.cursoId])&&sinChave(x)===k)s[x.cursoId]=1});return Object.keys(s)}
 function ehCluster(d,a){return !!(a&&a.cluster)||cursosSinIds(a).length>0||cursosDaChave(d).length>1}
 // matriz curricular de cada disciplina (Matriz 2026N é a padrão; disciplinas sem o campo pertencem a ela)
-var MATRIZ_PADRAO='2026N',MATRIZES_BASE=['2026N','2027','2026','2023'];
+var MATRIZ_PADRAO='2026N',MATRIZES_BASE=['2026N','2026','2023'];
 function matrizDe(d){return (d&&d.matriz)||MATRIZ_PADRAO}
 function listaMatrizes(){var m=MATRIZES_BASE.slice();Object.keys(S.data.disciplinas).forEach(function(i){var x=matrizDe(S.data.disciplinas[i]);if(m.indexOf(x)<0)m.push(x)});return m}
 function optsMatriz(sel){return listaMatrizes().map(function(m){return '<option value="'+esc(m)+'"'+(m===sel?' selected':'')+'>Matriz '+esc(m)+'</option>'}).join('')}
