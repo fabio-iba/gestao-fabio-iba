@@ -159,19 +159,19 @@ function tratarMembro(req) {
 
 function tratarPortal(req) {
   var m = /^([\w-]+)\.([a-z0-9]+)$/i.exec(String(req.portal || ''));
-  if (!m || codProf(m[1]) !== m[2].toLowerCase() || req.app !== 'gd') return { ok: false, code: 'not_granted', message: 'Código do professor inválido.' };
-  var pid = m[1], op = req.op;
+  if (!m || codProf(m[1]) !== m[2].toLowerCase() || ['gd', 'bruno'].indexOf(req.app) < 0) return { ok: false, code: 'not_granted', message: 'Código do professor inválido.' };
+  var pid = m[1], op = req.op, A = req.app;
   if (op === 'ping') return { ok: true };
   if (op === 'listMany') {
     var cols = (req.cols || []).filter(function (c) { return ['disciplinas', 'pessoas', 'entregas', 'confirmacoes', 'cursos', 'habilitacoes', 'escolhas', 'horarios'].indexOf(c) >= 0; });
-    var r = listMany('gd', cols);
+    var r = listMany(A, cols);
     if (r.pessoas) r.pessoas = r.pessoas.filter(function (d) { return d.id === pid; });
     if (r.confirmacoes) r.confirmacoes = r.confirmacoes.filter(function (d) { return d.data && d.data.professorId === pid; });
     if (r.escolhas) r.escolhas = r.escolhas.filter(function (d) { return d.id === pid; });
     if (r.horarios) r.horarios = r.horarios.filter(function (d) { return d.id === pid || d.id.indexOf(pid + '-') === 0; });
     // das habilitações, o link só recebe as disciplinas fixas (para travar as de outros professores)
     if (r.habilitacoes) {
-      var nomes = {}; listMany('gd', ['pessoas']).pessoas.forEach(function (p) { nomes[p.id] = (p.data && p.data.nome) || p.id; });
+      var nomes = {}; listMany(A, ['pessoas']).pessoas.forEach(function (p) { nomes[p.id] = (p.data && p.data.nome) || p.id; });
       r.habilitacoes = r.habilitacoes.map(function (d) { var f = (d.data && d.data.fixas) || {}; return { id: d.id, data: { nome: nomes[d.id] || d.id, fixas: { ead: f.ead || [], estendida: f.estendida || [] } } }; });
     }
     return { ok: true, data: r };
@@ -185,19 +185,19 @@ function tratarPortal(req) {
     (h.outros || []).slice(0, 6).forEach(function (o) { limpo.outros.push({ local: String(o.local || '').slice(0, 120), dias: (o.dias || []).filter(function (d) { return ['seg', 'ter', 'qua', 'qui', 'sex', 'sab', 'dom'].indexOf(d) >= 0; }), inicio: HR(o.inicio), fim: HR(o.fim) }); });
     limpo.enviado = true;
     return comTrava(function () {
-      var ja = listMany('gd', ['horarios']).horarios.filter(function (d) { return d.id === pid + '-' + anoH; })[0];
+      var ja = listMany(A, ['horarios']).horarios.filter(function (d) { return d.id === pid + '-' + anoH; })[0];
       if (ja && ja.data && ja.data.enviado) return { ok: false, code: 'invalid_argument', message: 'O horário de ' + anoH + ' já foi enviado. Para alterar, fale com a coordenação.' };
-      return { ok: true, data: gravar({ app: 'gd', col: 'horarios', id: pid + '-' + anoH, op: 'set', data: limpo }) };
+      return { ok: true, data: gravar({ app: A, col: 'horarios', id: pid + '-' + anoH, op: 'set', data: limpo }) };
     });
   }
   if (op === 'medDados') {
     // link do mediador: disciplinas em que ele está alocado e os checks da mediação
-    var g = listMany('gd', ['disciplinas', 'alocacoes', 'cursos', 'gradeEntregas', 'pessoas']), minhas = {};
+    var g = listMany(A, ['disciplinas', 'alocacoes', 'cursos', 'gradeEntregas', 'pessoas']), minhas = {};
     g.alocacoes = g.alocacoes.filter(function (a) { return a.data && (a.data.mediadorIds || []).indexOf(pid) >= 0; });
     g.alocacoes.forEach(function (a) { minhas[a.data.disciplinaId] = 1; });
-    var profs = {}; listMany('gd', ['alocacoes']).alocacoes.forEach(function (a) { if (a.data && minhas[a.data.disciplinaId] && a.data.professorId) profs[a.data.professorId] = 1; });
+    var profs = {}; listMany(A, ['alocacoes']).alocacoes.forEach(function (a) { if (a.data && minhas[a.data.disciplinaId] && a.data.professorId) profs[a.data.professorId] = 1; });
     g.pessoas = g.pessoas.filter(function (p) { return p.id === pid || profs[p.id]; }).map(function (p) { return { id: p.id, data: { nome: p.data.nome, papel: p.data.papel } }; });
-    g.alocacoesTodas = listMany('gd', ['alocacoes']).alocacoes.filter(function (a) { return a.data && minhas[a.data.disciplinaId]; });
+    g.alocacoesTodas = listMany(A, ['alocacoes']).alocacoes.filter(function (a) { return a.data && minhas[a.data.disciplinaId]; });
     g.checks = listMany('gdoc', ['checks']).checks;
     return { ok: true, data: g };
   }
@@ -207,13 +207,13 @@ function tratarPortal(req) {
     var modulo = String(req.modulo || ''), anoM = /^\d{4}$/.test(String(req.ano)) ? String(req.ano) : '2027';
     if (!ks.length || !/^Módulo \d+$/.test(modulo)) return { ok: false, code: 'invalid_argument', message: 'Nada para registrar.' };
     var nrm = function (s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); };
-    var dsAll = {}; listMany('gd', ['disciplinas']).disciplinas.forEach(function (d) { dsAll[d.id] = d.data || {}; });
+    var dsAll = {}; listMany(A, ['disciplinas']).disciplinas.forEach(function (d) { dsAll[d.id] = d.data || {}; });
     var raizS = function (d) { var v = {}; while (d && d.sinergiaCom && dsAll[d.sinergiaCom] && !v[d.sinergiaCom]) { v[d.sinergiaCom] = 1; d = dsAll[d.sinergiaCom]; } return d; };
     var sin = function (d) { d = raizS(d); return [nrm(d.nome).replace(/[^a-z0-9]/g, ''), d.modulo || '', d.ordem == null ? '' : String(d.ordem), nrm(d.hora || '').replace(/\s/g, '')].join('|'); };
     var permitido = turma === 'med-' + pid;
     if (!permitido) {
-      var ds = {}; listMany('gd', ['disciplinas']).disciplinas.forEach(function (d) { ds[d.id] = d.data || {}; });
-      permitido = listMany('gd', ['alocacoes']).alocacoes.some(function (a) { var d = a.data && ds[a.data.disciplinaId]; return d && (a.data.mediadorIds || []).indexOf(pid) >= 0 && d.modulo === modulo && sin(d) === turma; });
+      var ds = {}; listMany(A, ['disciplinas']).disciplinas.forEach(function (d) { ds[d.id] = d.data || {}; });
+      permitido = listMany(A, ['alocacoes']).alocacoes.some(function (a) { var d = a.data && ds[a.data.disciplinaId]; return d && (a.data.mediadorIds || []).indexOf(pid) >= 0 && d.modulo === modulo && sin(d) === turma; });
     }
     if (!permitido) return { ok: false, code: 'not_granted', message: 'Disciplina de outro mediador.' };
     var did = anoM + '_' + modulo.replace(/\D/g, '') + '_' + turma.replace(/[^a-z0-9]/gi, '').slice(0, 80);
@@ -230,11 +230,11 @@ function tratarPortal(req) {
   if (op === 'escolhas') return comTrava(function () { return { ok: true, data: salvarEscolhas(pid, req.lista || [], req.obs || '', req.dias || []) }; });
   if ((op === 'set' || op === 'delete') && req.col === 'confirmacoes') {
     return comTrava(function () {
-      var atual = listMany('gd', ['confirmacoes']).confirmacoes.filter(function (d) { return d.id === String(req.id); })[0];
+      var atual = listMany(A, ['confirmacoes']).confirmacoes.filter(function (d) { return d.id === String(req.id); })[0];
       if (atual && atual.data && atual.data.professorId !== pid) return { ok: false, code: 'not_granted', message: 'Entrega de outro professor.' };
       if (op === 'set' && (!req.data || req.data.professorId !== pid)) return { ok: false, code: 'not_granted', message: 'Entrega de outro professor.' };
       if (op === 'delete' && !atual) return { ok: true, data: null };
-      return { ok: true, data: gravar({ app: 'gd', col: 'confirmacoes', id: req.id, op: op, data: req.data }) };
+      return { ok: true, data: gravar({ app: A, col: 'confirmacoes', id: req.id, op: op, data: req.data }) };
     });
   }
   return { ok: false, code: 'not_granted', message: 'Operação não permitida pelo link do professor.' };
@@ -465,7 +465,8 @@ function driveText(fileId) {
 /* ---------- Cópias independentes de painéis (ex.: Gestão Regulatória da Ísis) ----------
  * Cada cópia tem app próprio na planilha e senha própria na propriedade CHAVE_<APP> (ex.: CHAVE_ISIS).
  * A senha da cópia só lê e grava o app dela; na primeira leitura os dados do painel modelo são copiados. */
-var COPIAS = { isis: { modelo: 'reg', cols: ['atas', 'config', 'cursos', 'docs', 'indicadores', 'membros', 'assinaturas'] } };
+var COPIAS = { isis: { modelo: 'reg', cols: ['atas', 'config', 'cursos', 'docs', 'indicadores', 'membros', 'assinaturas'] },
+  bruno: { modelo: 'gd', cols: ['afinidades', 'alocacoes', 'avisos', 'confirmacoes', 'coords', 'cursos', 'disciplinas', 'entregas', 'envios', 'gradeEntregas', 'habilitacoes', 'historicoAlocacoes', 'pessoas', 'escolhas', 'escolhasEnvio', 'horarios', 'config'] } };
 function acessoCopia(req) {
   var app = String(req.app || ''), cfg = COPIAS[app];
   if (!cfg) {
