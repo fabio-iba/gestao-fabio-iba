@@ -5421,7 +5421,7 @@ async function init(){
     S.db=res[0];S.user=res[1];
   }catch(_){S.db=null}
   if(!S.db){S.noDb=true;render();return}
-  S.authOk=true;S.isOwner=false;
+  S.authOk=true;S.isOwner=true;
   if(S.user){
     try{
       S.me=await S.user.me();
