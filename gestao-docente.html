@@ -3343,7 +3343,8 @@ function montarMailto(e){
     return 'mailto:'+lista(e.to||[])+'?'+(e.cc&&e.cc.length?'cc='+lista(e.cc)+'&':'')+'subject='+encodeURIComponent(e.subject)+'&body='+encodeURIComponent(body);
   }
   var u=url(e.body),resumido=false;
-  if(u.length>1900){u=url(corpoCurto(e.body));resumido=true}   // o Outlook limita o tamanho do link
+  // o Outlook não aceita link longo: o texto completo vai para a área de transferência e o e-mail abre pedindo Ctrl+V
+  if(u.length>1900){u=url('[Apague esta linha e cole aqui o texto do e-mail: Ctrl + V]');resumido=true;try{navigator.clipboard.writeText(e.body)}catch(_){}}
   return {url:u,resumido:resumido};
 }
 function abrirOutlook(e){
@@ -3360,7 +3361,7 @@ function baixarPdfAnexo(nome,bytes){
 }
 function avisoOutlook(m,pediRegistro){
   return 'O Outlook foi aberto com o e-mail pronto. O PDF acabou de ser baixado: anexe-o na mensagem (o link não leva anexos) e envie por lá.'
-    +(m.resumido?' O texto foi resumido porque o Outlook limita o tamanho do link; o detalhamento está no PDF.':'')
+    +(m.resumido?' ATENÇÃO: o texto completo do e-mail ficou copiado. No Outlook, apague a linha indicada e cole com Ctrl + V.':'')
     +(pediRegistro?' Depois de enviar, clique em "'+pediRegistro+'" para o painel anotar a data.':'');
 }
 
@@ -3398,7 +3399,7 @@ function abrirEmail(pid,did,ov){
   var alocReg=S.data.alocacoes[pid+'__'+did]||ov;
   var aulasAloc=ov.datasAulas||((S.data.alocacoes[pid+'__'+did]||{}).datasAulas)||null;
   var gruposE=agruparAulasPorDia(alocReg);
-  var listaAulas=gruposE.length?'Datas das aulas:\n'+gruposE.map(function(g){return g.rot+': '+g.datas.map(function(d){return fmtBR(d)+ferTxt(d)}).join(', ')}).join('\n')+'\n\n':'';
+  var listaAulas=gruposE.length?'Datas das aulas:\n'+gruposE.map(function(g){return g.rot+':\n'+g.datas.map(function(d){return '- '+fmtBR(d)+ferTxt(d)}).join('\n')}).join('\n\n')+'\n\n':'';
   var hrAula=temValor(disc.ordem)?(Number(disc.ordem)===1?'Horário da aula: início às 19h e término às 20h30.\n\n':Number(disc.ordem)===2?'Horário da aula: início às 20h40 e término às 22h10.\n\n':''):'';
   var listaEntregas=ents.length?'Entregas e datas:\n'+ents.map(function(e){return '- '+((ATV[e.atv]||{}).rot||e.atv)+': '+fmtBR(e.prazo)}).join('\n')+'\n\n':'';
   var corpo='Olá, '+primeiro+'.\n\nSegue em anexo a sua alocação na disciplina '+disc.nome+(local?' ('+local+')':'')+', com as entregas e as datas de cada uma.\n\n'+listaEntregas+listaAulas+hrAula+(frase?frase+'\n\n':'')+'Registro das entregas: quando concluir cada atividade, acesse o link abaixo e clique em "Entreguei". A data é registrada automaticamente no controle da coordenação.\n'+'\n====================\n▶ LINK PARA REGISTRAR AS ENTREGAS:\n'+linkProf(pid)+'\n\n▶ CÓDIGO DE ACESSO: '+pid+'.'+codProf(pid)+'\n====================\n'+'(Ao abrir o link, informe o código acima.)\n\n'+'Em caso de dúvida, responda a esta mensagem.\n\nAtenciosamente,\n'+ASSINATURA_AVISO;
