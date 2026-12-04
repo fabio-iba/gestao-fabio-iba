@@ -3344,7 +3344,7 @@ function montarMailto(e){
   }
   var u=url(e.body),resumido=false;
   // o Outlook não aceita link longo: o texto completo vai para a área de transferência e o e-mail abre pedindo Ctrl+V
-  if(u.length>1900){u=url('[Apague esta linha e cole aqui o texto do e-mail: Ctrl + V]');resumido=true;try{navigator.clipboard.writeText(e.body)}catch(_){}}
+  try{navigator.clipboard.writeText(e.body)}catch(_){}   // cópia de segurança do texto completo
   return {url:u,resumido:resumido};
 }
 function abrirOutlook(e){
@@ -3361,7 +3361,7 @@ function baixarPdfAnexo(nome,bytes){
 }
 function avisoOutlook(m,pediRegistro){
   return 'O Outlook foi aberto com o e-mail pronto. O PDF acabou de ser baixado: anexe-o na mensagem (o link não leva anexos) e envie por lá.'
-    +(m.resumido?' ATENÇÃO: o texto completo do e-mail ficou copiado. No Outlook, apague a linha indicada e cole com Ctrl + V.':'')
+    +' Se o texto aparecer cortado no Outlook, apague o corpo e cole com Ctrl + V: o texto completo também foi copiado.'
     +(pediRegistro?' Depois de enviar, clique em "'+pediRegistro+'" para o painel anotar a data.':'');
 }
 
