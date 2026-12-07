@@ -4227,7 +4227,7 @@ function scoreTxt(v){return v.toFixed(1).replace('.',',')}
 // Disciplinas institucionais entram nas duas modalidades (EAD e Estendida); as demais seguem o horário cadastrado.
 S.dist=S.dist||{prof:'',mod:'ead',q:'',sel:null,selProf:null,dias:null,prop:null,marc:{}};
 var DIST_MODS={ead:'EAD',estendida:'Estendida'};
-function distEhEstendida(d){return /estend/.test(norm(d.hora||''))}
+function distEhEstendida(d){return !!(d&&d.estendida)||/estend/.test(norm(d&&d.hora||''))}
 function distHoraK(d){return norm(d.hora||'').replace(/\s/g,'')}
 function distLimparForm(){if(!S.dist)return;S.dist.prof='';S.dist.sel=null;S.dist.selProf=null;S.dist.dias={};S.dist.fix={}}
 function distHab(pid){var h=(S.data.habilitacoes||{})[pid]||{},f=h.fixas||{};return {ead:h.ead||[],estendida:h.estendida||[],dias:h.dias||[],fixas:{ead:f.ead||[],estendida:f.estendida||[]}}}

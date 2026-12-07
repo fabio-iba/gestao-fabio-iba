@@ -488,7 +488,7 @@ function coordsDe(pid){return L('coords').filter(function(c){return c.professorI
 function contratoDe(p){return p.aulasContrato!=null&&p.aulasContrato!==''?Number(p.aulasContrato):null}
 // mesma regra da Gestão das Entregas: dias marcados × 4 aulas (EAD) ou × 9 (estendida); turma sinérgica conta uma vez
 function cargaDe(pid,mod){var g={},D=S.gd.disciplinas||{};
-  alocsDe(pid).forEach(function(a){var d=D[a.disciplinaId];if(mod&&(!d||d.modulo!==mod))return;var ch=(d?sinChave(d):a.disciplinaId)+'#'+(a.tipo||(d&&/estend/.test(norm(d.hora||''))?'estendida':'ead')),n=diasDaAlocacao(a);if(!(ch in g)||n>g[ch])g[ch]=n});
+  alocsDe(pid).forEach(function(a){var d=D[a.disciplinaId];if(mod&&(!d||d.modulo!==mod))return;var ch=(d?sinChave(d):a.disciplinaId)+'#'+(a.tipo||(d&&(d.estendida||/estend/.test(norm(d.hora||'')))?'estendida':'ead')),n=diasDaAlocacao(a);if(!(ch in g)||n>g[ch])g[ch]=n});
   var minhas=Object.keys(g).reduce(function(t,k){return t+g[k]},0),outras=0;
   coordsDe(pid).forEach(function(c){if(!mod||c.modulo===mod)outras+=diasDaAlocacao(c)});
   return {minhas:minhas,outras:outras,total:minhas+outras}}
