@@ -525,7 +525,7 @@ function htmlPVis(){
    +kpi('Entregas nos próximos 14 dias',prox,'#5B4BD6')+'</div>';
   var pend=[];
   ps.sort(function(a,b){return a.nome.localeCompare(b.nome,'pt-BR')}).forEach(function(p){var c=cargaDe(p.id),n=contratoDe(p),e=resumoEnt(p.id),m=membroReg(p);
-    if(n===null){if(!ehConvidado(p))pend.push([p,'Sem aulas de contrato cadastradas'])}else if(c.total<n)pend.push([p,'Faltam '+(n-c.total)+' aulas para completar o contrato ('+c.total+' de '+n+')']);else if(c.total>n)pend.push([p,c.total+' aulas alocadas para '+n+' do contrato']);
+    if(n===null){if(!ehConvidado(p))pend.push([p,'Sem aulas de contrato cadastradas'])}else if(c.total<n)pend.push([p,'Faltam '+(n-c.total)+' aulas para completar o contrato ('+c.total+' de '+n+')']);else if(c.total>n)pend.push([p,c.total+' aulas alocadas para '+n+' do contrato']);else pend.push([p,'✓ Carga completa ('+c.total+' de '+n+' aulas: '+c.minhas+' comigo e '+c.outras+' com outros coordenadores)']);
     if(e.vencida)pend.push([p,e.vencida+' '+pl(e.vencida,'entrega vencida','entregas vencidas')]);
     if(!p.email)pend.push([p,'Sem e-mail no cadastro']);
     if(m&&m.vinculos&&m.vinculos.length&&!m.assinatura)pend.push([p,'Membro do NDE/Colegiado sem assinatura cadastrada'])});
@@ -536,7 +536,7 @@ function htmlPVis(){
     return '<tr><td>'+lnkProf(p)+' <small class="mut">'+(p.papel==='regente'?'regente':'formador')+'</small></td>'+cel(c.minhas,lim)+cel(c.outras,prevOut)+cel(c.total,n)+'</tr>'}).join('');
   h+='<div class="sec-h"><div><h2>Carga horária por coordenação</h2><p class="mut">Aulas já alocadas com você (limite da sua coordenação) e com os outros coordenadores (o restante do contrato).</p></div></div>'
    +'<div class="tw" style="margin-bottom:18px"><table><thead><tr><th style="text-align:left">Professor</th><th>Comigo</th><th>Outros coordenadores</th><th>Total do contrato</th></tr></thead><tbody>'+carga+'</tbody></table></div>';
-  h+='<div class="sec-h"><div><h2>O que precisa da sua atenção</h2><p class="mut">Carga, entregas e cadastro de todos os formadores e regentes, inclusive as aulas em outras coordenações.</p></div></div>';
+  h+='<div class="sec-h"><div><h2>Situação dos professores</h2><p class="mut">Carga (completa ou não), entregas e cadastro de todos os formadores e regentes, inclusive as aulas em outras coordenações.</p></div></div>';
   if(!pend.length)return h+'<div class="card vazio"><b>Tudo em dia</b>Nenhuma pendência encontrada.</div>';
   return h+'<div class="tw"><table><thead><tr><th style="text-align:left">Professor</th><th style="text-align:left">Pendência</th></tr></thead><tbody>'
    +pend.map(function(x){return '<tr><td>'+lnkProf(x[0])+' <small class="mut">'+(x[0].papel==='regente'?'regente':'formador')+'</small>'+tagConv(x[0])+'</td><td>'+esc(x[1])+'</td></tr>'}).join('')+'</tbody></table></div>';
