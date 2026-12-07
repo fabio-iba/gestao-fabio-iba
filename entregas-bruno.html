@@ -2115,7 +2115,7 @@ function abrirAloc(preset){
         return '<div class="atv-row um" id="a-r'+i+'"><label class="atv-chk"><input type="checkbox" id="a-c'+i+'"'+(ATV[a].padrao?' checked':'')+' disabled><span>'+esc(ATV[a].rot)+'</span></label></div>';
       }).join('')+'</div>')
     +passo(10,'<div class="atv-lista" id="a-datas"></div><p class="meta" id="a-datas-nota" aria-live="polite"></p><small>Toda entrega marcada precisa de data. Sem data, a alocação não é criada.</small>')
-    +passo(11,'<div class="dias-sem" id="a-dias" role="group" aria-label="Dias da semana das aulas" hidden><span class="dias-rot">Dias da semana das aulas (marque um ou mais):</span><span class="dias-rot" id="a-dias-inst" hidden>Disciplina institucional: o professor fica com os quatro dias (2ª a 5ª feira) na carga.</span>'+DIAS_SEM.map(function(d){return '<label class="atv-chk"><input type="checkbox" id="a-dia-'+d[0]+'" name="dia-sem" value="'+d[0]+'" disabled> '+d[1]+'</label>'}).join('')+'</div><div class="aulas" id="a-aulas">'+[1,2,3,4].map(function(n){return '<label class="aula-l"><span>Aula '+n+'</span><input type="date" class="aula-in" id="a-au'+n+'" disabled></label>'}).join('')+'</div><small id="a-aulas-nota">Selecione o tipo da disciplina para ver quantas aulas informar.</small>')
+    +passo(11,'<div class="dias-sem" id="a-dias" role="group" aria-label="Dias da semana das aulas" hidden><span class="dias-rot">Dias da semana das aulas (marque um ou mais):</span><span class="dias-rot" id="a-dias-inst" hidden>Disciplina institucional: vem com os quatro dias (2ª a 5ª feira) marcados; desmarque os que não terão aula.</span>'+DIAS_SEM.map(function(d){return '<label class="atv-chk"><input type="checkbox" id="a-dia-'+d[0]+'" name="dia-sem" value="'+d[0]+'" disabled> '+d[1]+'</label>'}).join('')+'</div><div class="aulas" id="a-aulas">'+[1,2,3,4].map(function(n){return '<label class="aula-l"><span>Aula '+n+'</span><input type="date" class="aula-in" id="a-au'+n+'" disabled></label>'}).join('')+'</div><small id="a-aulas-nota">Selecione o tipo da disciplina para ver quantas aulas informar.</small>')
     +passo(12,'<span class="ajuda">Opcional: pode deixar em branco e vincular depois. Vale só para esta disciplina: em outra alocação você escolhe outros.</span>'+htmlMedCheck([],null))
     +'</ol><p class="erro" id="dlg-erro" role="alert"></p>'+rodape()+'</div>');
   atualizarContMed();
@@ -2306,7 +2306,7 @@ function abrirAloc(preset){
     var ehConv=G('a-sinergia').value==='convidado';
     G('a-sin-conv').hidden=!ehConv;G('a-sin-coord').disabled=!okDis;G('a-sin-cresp').disabled=!okDis;
     var cInst=cursoInst(S.data.cursos[cur]);
-    DIAS_SEM.forEach(function(d){var c=G('a-dia-'+d[0]);if(!c)return;if(cInst){if(!c.checked){c.checked=true;var mud=true}c.disabled=true;if(mud)desenharAulas()}else if(c.getAttribute('data-inst')){c.checked=false;desenharAulas()}if(cInst)c.setAttribute('data-inst','1');else c.removeAttribute('data-inst')});
+    DIAS_SEM.forEach(function(d){var c=G('a-dia-'+d[0]);if(!c)return;if(cInst){if(!c.getAttribute('data-inst')&&!c.checked){c.checked=true;var mud=true}c.disabled=false;if(mud)desenharAulas()}else if(c.getAttribute('data-inst')){c.checked=false;desenharAulas()}if(cInst)c.setAttribute('data-inst','1');else c.removeAttribute('data-inst')});
     if(G('a-dias-inst'))G('a-dias-inst').hidden=!cInst;
     var cSel=S.data.cursos[cur],sinOn=!!(okDis&&cSel&&!cursoInst(cSel)&&G('a-sinergia').value&&G('a-sinergia').value!=='unico');
     G('a-sin-cursos').hidden=!sinOn;
@@ -2328,7 +2328,7 @@ function abrirAloc(preset){
       var lb=G('a-r'+i).querySelector('.atv-chk span');if(lb)lb.textContent=ATV[a].rot+(existe?' · já cadastrada':'');
     });
     [].forEach.call(dlg.querySelectorAll('#s11 input,#s12 input'),function(x){x.disabled=!ok});
-    if(cInst)DIAS_SEM.forEach(function(d){var c=G('a-dia-'+d[0]);if(c)c.disabled=true});
+    
     var cg=G('a-carga'),pp2=S.data.pessoas[pro];
     if(!pro||!pp2){cg.textContent='';cg.className='carga'}
     else{
