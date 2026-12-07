@@ -2211,7 +2211,7 @@ function abrirAloc(preset){
     travarAulas();
   }
   // datas das aulas vêm da planilha de entregas: preenchidas ficam só para leitura (evita divergência com a planilha)
-  function travarAulas(){var b=G('a-aulas');if(!b)return;[].forEach.call(b.querySelectorAll('input.aula-in'),function(e){e.readOnly=!!e.value;e.title=e.value?'Data definida pela planilha de entregas (não editável)':''})}
+  function travarAulas(){var b=G('a-aulas');if(!b)return;[].forEach.call(b.querySelectorAll('input.aula-in'),function(e){e.readOnly=false;e.title=e.value?'Data sugerida pela planilha de entregas: pode alterar':''})}
   function prazoJa(a,pid,did){var r='';Object.keys(S.data.entregas).some(function(k){var x=S.data.entregas[k];if(x.professorId===pid&&x.disciplinaId===did&&x.atividade===a){r=x.prazo||'';return true}});return r}
   function idJa(a,pid,did){var r='';Object.keys(S.data.entregas).some(function(k){var x=S.data.entregas[k];if(x.professorId===pid&&x.disciplinaId===did&&x.atividade===a){r=k;return true}});return r}
   function ja(a,pid,did){
