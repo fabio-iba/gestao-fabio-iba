@@ -525,17 +525,26 @@ function htmlPVis(){
    +kpi('Entregas nos próximos 14 dias',prox,'#5B4BD6')+'</div>';
   var pend=[];
   ps.sort(function(a,b){return a.nome.localeCompare(b.nome,'pt-BR')}).forEach(function(p){var c=cargaDe(p.id),n=contratoDe(p),e=resumoEnt(p.id),m=membroReg(p);
-    if(n===null){if(!ehConvidado(p))pend.push([p,'Sem aulas de contrato cadastradas'])}else if(c.total<n)pend.push([p,'Faltam '+(n-c.total)+' aulas para completar o contrato ('+c.total+' de '+n+')']);else if(c.total>n)pend.push([p,c.total+' aulas alocadas para '+n+' do contrato']);else pend.push([p,'✓ Carga completa ('+c.total+' de '+n+' aulas: '+c.minhas+' comigo e '+c.outras+' com outros coordenadores)']);
+    var lim=limiteComigo(p),comp=n!==null&&lim!==null&&lim<n;
+    if(n===null){if(!ehConvidado(p))pend.push([p,'Sem aulas de contrato cadastradas'])}
+    else if(comp){var fc=lim-c.minhas,fo=(n-lim)-c.outras;
+      pend.push([p,'Compartilhado · Comigo: '+(fc<=0?'✓ completa ('+c.minhas+' aulas)':'faltam '+fc+' ('+c.minhas+' de '+lim+')')+' · Outra coordenação: '+(fo<=0?'✓ completa ('+c.outras+' aulas)':'faltam '+fo+' ('+c.outras+' de '+(n-lim)+')')])}
+    else if(c.total<n)pend.push([p,'Faltam '+(n-c.total)+' aulas para completar o contrato ('+c.total+' de '+n+')']);else if(c.total>n)pend.push([p,c.total+' aulas alocadas para '+n+' do contrato']);else pend.push([p,'✓ Carga horária completa · '+c.total+' aulas']);
     if(e.vencida)pend.push([p,e.vencida+' '+pl(e.vencida,'entrega vencida','entregas vencidas')]);
     if(!p.email)pend.push([p,'Sem e-mail no cadastro']);
     if(m&&m.vinculos&&m.vinculos.length&&!m.assinatura)pend.push([p,'Membro do NDE/Colegiado sem assinatura cadastrada'])});
   // carga de cada professor: comigo (limite da minha coordenação) e com os outros coordenadores (restante do contrato)
-  var carga=ps.filter(function(p){return !ehConvidado(p)}).map(function(p){var c=cargaDe(p.id),n=contratoDe(p),lim=limiteComigo(p),prevOut=(n!==null&&lim!==null)?Math.max(0,n-lim):null;
-    function cel(v,max){if(max===null)return '<td style="text-align:center">'+v+'</td>';var f=max-v,cor=f>0?'var(--warn)':(f<0?'var(--bad)':'var(--ok)');
-      return '<td style="text-align:center">'+v+' de '+max+'<br><small style="color:'+cor+';font-weight:700">'+(f>0?'faltam '+f:(f<0?'+'+(-f)+' acima':'completo'))+'</small></td>'}
-    return '<tr><td>'+lnkProf(p)+' <small class="mut">'+(p.papel==='regente'?'regente':'formador')+'</small></td>'+cel(c.minhas,lim)+cel(c.outras,prevOut)+cel(c.total,n)+'</tr>'}).join('');
-  h+='<div class="sec-h"><div><h2>Carga horária por coordenação</h2><p class="mut">Aulas já alocadas com você (limite da sua coordenação) e com os outros coordenadores (o restante do contrato).</p></div></div>'
-   +'<div class="tw" style="margin-bottom:18px"><table><thead><tr><th style="text-align:left">Professor</th><th>Comigo</th><th>Outros coordenadores</th><th>Total do contrato</th></tr></thead><tbody>'+carga+'</tbody></table></div>';
+  function sit(v,max){if(max===null)return '<span class="mut">'+v+' '+pl(v,'aula','aulas')+' (sem meta cadastrada)</span>';var f=max-v;
+    if(f===0)return '<b style="color:var(--ok)">✓ Completa · '+v+' '+pl(v,'aula','aulas')+'</b>';
+    if(f<0)return '<b style="color:var(--bad)">Acima: '+v+' de '+max+' aulas (+'+(-f)+')</b>';
+    return '<b style="color:var(--warn)">Faltam '+f+' '+pl(f,'aula','aulas')+'</b> <span class="mut">('+v+' de '+max+')</span>'}
+  var carga=ps.filter(function(p){return !ehConvidado(p)}).map(function(p){var c=cargaDe(p.id),n=contratoDe(p),lim=limiteComigo(p),comp=n!==null&&lim!==null&&lim<n;
+    var tipo=comp?'<span class="pill" style="background:#E3F0FA;color:#1D6FA3">Compartilhado</span>':'<span class="pill" style="background:#EEF2F5;color:#475467">Só comigo</span>';
+    var com=comp?sit(c.minhas,lim):sit(c.minhas,n),out=comp?sit(c.outras,n-lim):(c.outras?c.outras+' '+pl(c.outras,'aula','aulas'):'<span class="mut">—</span>');
+    var tot=sit(c.total,n);
+    return '<tr><td>'+lnkProf(p)+' <small class="mut">'+(p.papel==='regente'?'regente':'formador')+'</small><br>'+tipo+'</td><td>'+com+'</td><td>'+out+'</td><td>'+tot+'</td></tr>'}).join('');
+  h+='<div class="sec-h"><div><h2>Carga horária dos professores</h2><p class="mut">Compartilhado = parte do contrato é com você e parte com outra coordenação. Só comigo = o contrato todo é com você.</p></div></div>'
+   +'<div class="tw" style="margin-bottom:18px"><table><thead><tr><th style="text-align:left">Professor</th><th style="text-align:left">Comigo</th><th style="text-align:left">Outra coordenação</th><th style="text-align:left">Contrato total</th></tr></thead><tbody>'+carga+'</tbody></table></div>';
   h+='<div class="sec-h"><div><h2>Situação dos professores</h2><p class="mut">Carga (completa ou não), entregas e cadastro de todos os formadores e regentes, inclusive as aulas em outras coordenações.</p></div></div>';
   if(!pend.length)return h+'<div class="card vazio"><b>Tudo em dia</b>Nenhuma pendência encontrada.</div>';
   return h+'<div class="tw"><table><thead><tr><th style="text-align:left">Professor</th><th style="text-align:left">Pendência</th></tr></thead><tbody>'
