@@ -47,7 +47,7 @@ h1{font-size:clamp(26px,3.5vw,38px);letter-spacing:-.03em;margin:6px 0 2px}
 <script>
 (function(){
   var v=Date.now();
-  var INFO={"a4":6,"gerado": "30/11/2026", "bi": "27/11/2026 (sucesso acadêmico) e 30/11/2026 (mediação, aulas ao vivo e extensão)", "periodo": "Módulos 51/2025 a 54/2026", "paginas": [{"titulo": "Resultados", "arquivo": "pagina-1.png", "secoes": "Indicadores · Cursos e alunos · Sucesso acadêmico"}, {"titulo": "Mediação e aulas ao vivo", "arquivo": "pagina-2.png", "secoes": "Equipe de mediação · Aulas ao vivo"}, {"titulo": "Extensão e iniciativas", "arquivo": "pagina-3.png", "secoes": "Extensão · Voz do aluno · Projetos e gestão"}]};
+  var INFO={"a4":6,"gerado": "08/12/2026", "bi": "27/11/2026 (sucesso acadêmico, sem atualização nova no BI) e 08/12/2026 (mediação, aulas ao vivo e extensão)", "periodo": "Módulos 51/2025 a 54/2026", "paginas": [{"titulo": "Resultados", "arquivo": "pagina-1.png", "secoes": "Indicadores · Cursos e alunos · Sucesso acadêmico"}, {"titulo": "Mediação e aulas ao vivo", "arquivo": "pagina-2.png", "secoes": "Equipe de mediação · Aulas ao vivo"}, {"titulo": "Extensão e iniciativas", "arquivo": "pagina-3.png", "secoes": "Extensão · Voz do aluno · Projetos e gestão"}]};
   function montar(info){
     document.getElementById('meta').textContent='Gerado em '+info.gerado+' · dados do BI de '+info.bi+' · '+info.periodo;
     var tabs=document.getElementById('tabs'),view=document.getElementById('view'),baixar=document.getElementById('baixar');
