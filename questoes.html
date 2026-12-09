@@ -276,8 +276,8 @@ dialog::backdrop{background:rgba(25,21,39,.55)}
   </section>
 </main>
 <script>
-var CURSOS={'curso-administracao':'Administração e Processos Gerenciais','curso-recursos-humanos':'Recursos Humanos','curso-institucionais':'Disciplinas Institucionais'};
-var ED={'curso-administracao':'ADM: 2009, 2012, 2015, 2018, 2022 · PGER: 2012, 2015, 2018, 2022','curso-recursos-humanos':'2012, 2015, 2018, 2022','curso-institucionais':'Formação geral (todas as edições)'};
+var CURSOS={'ADM':'Administração','PGER':'Processos Gerenciais','curso-recursos-humanos':'Recursos Humanos','curso-institucionais':'Disciplinas Institucionais'};
+var ED={'ADM':'2009, 2012, 2015, 2018, 2022','PGER':'2012, 2015, 2018, 2022','curso-recursos-humanos':'2012, 2015, 2018, 2022','curso-institucionais':'Formação geral (todas as edições)'};
 // temas de EXEMPLO, por nome da disciplina; serão trocados pelos extraídos das provas do ENADE
 var TEMAS={'Planejamento Estratégico':['Análise SWOT e ambiente','Missão, visão e valores','Balanced Scorecard','Vantagem competitiva (Porter)','Estratégia e sustentabilidade'],
  'Teorias da Administração':['Abordagem clássica','Relações humanas','Teoria contingencial','Administração contemporânea'],
@@ -289,7 +289,7 @@ var CRIT={
  'Objetiva':[['Alinhamento ao tema do ENADE','Mede um tema indicado para a disciplina',3,true],['Texto-base e contexto','Usa situação, dado ou texto como no ENADE',2,false],['Enunciado claro','Sem ambiguidade e sem pegadinha',2,true],['Alternativas plausíveis','Distratores coerentes e uma única correta',2,true],['Nível cognitivo (Bloom)','Vai além de lembrar e entender',1,false]],
  'Discursiva':[['Alinhamento ao tema do ENADE','Aborda um tema indicado para a disciplina',3,true],['Situação-problema','Contexto que exige posicionamento do aluno',2,false],['Comando claro','Diz o que analisar, propor ou justificar',2,true],['Padrão de resposta','Resposta esperada e critérios de correção definidos',2,true],['Nível cognitivo (Bloom)','Exige analisar, avaliar ou criar',1,false]]
 };
-var S={curso:'curso-administracao',disc:'',tipo:'MAPA',temas:{},notas:{}};
+var S={curso:'ADM',disc:'',tipo:'MAPA',temas:{},notas:{}};
 function $(id){return document.getElementById(id)}
 function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function render(){
@@ -326,7 +326,10 @@ document.addEventListener('click',function(e){var b=e.target.closest('button');i
 render();
 function carregar(){if(!window.GFI||!GFI.api){setTimeout(carregar,300);return}
  GFI.api('listMany',{app:'gd',cols:['disciplinas']}).then(function(r){var vis={};
-  (r.disciplinas||[]).forEach(function(x){var d=x.data||{};if(!CURSOS[d.cursoId]||!d.nome)return;var k=d.cursoId+'|'+norm(d.nome);if(vis[k])return;vis[k]=1;(DISC[d.cursoId]=DISC[d.cursoId]||[]).push({nome:d.nome,ano:d.ano||''})});
+  var put=function(c,d){var k=c+'|'+norm(d.nome);if(vis[k])return;vis[k]=1;(DISC[c]=DISC[c]||[]).push({nome:d.nome,ano:d.ano||''})};
+  (r.disciplinas||[]).forEach(function(x){var d=x.data||{};if(!d.nome)return;
+   if(d.cursoId==='curso-administracao'){put('ADM',d);if(/^[12]/.test(String(d.ano||'')))put('PGER',d)}
+   else if(CURSOS[d.cursoId])put(d.cursoId,d)});
   Object.keys(DISC).forEach(function(k){DISC[k].sort(function(a,b){return a.nome.localeCompare(b.nome,'pt-BR')})});render()
  }).catch(function(){$('disc').innerHTML='<option>Não foi possível carregar as disciplinas</option>'})}
 carregar();
