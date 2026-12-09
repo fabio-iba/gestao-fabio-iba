@@ -206,7 +206,7 @@ table.lista{width:100%;border-collapse:collapse;min-width:760px}
 
 /* bloco de filtros */
 .filtrobox{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 16px;display:flex;flex-direction:column;gap:12px}
-.filtrobox .filtros{margin:0}
+.filtrobox .filtros{margin:0}.filtrobox .filtros>label:not([hidden]){flex:1 1 200px;max-width:none}
 
 /* professor externo */
 .ext{margin-top:8px;display:flex;flex-direction:column;gap:8px}
@@ -1136,7 +1136,7 @@ function draw(){
   var painel=S.tab==='painel',modoAtraso=painel&&S.f.status==='atrasada';
   $('#subtabs').hidden=painel;
   var ctx;
-  if(painel)ctx=['curso','modulo','disc','med','sit','q'];
+  if(painel)ctx=['curso','modulo','disc'];
   else{
     desenharSubtabs();
     if(S.sub==='mediadores')S.sub='professores';ctx=S.sub==='disciplinas'?['curso','modulo','q']:S.sub==='professores'?['med','q']:[];
