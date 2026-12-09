@@ -1188,19 +1188,19 @@ function htmlLinhaMod(){
   var ico='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M1.5 19h21"/><circle cx="12" cy="9" r="2"/><path d="M8.5 14c.6-1.7 1.9-2.5 3.5-2.5s2.9.8 3.5 2.5"/></svg>';
   var D=S.data.disciplinas,A=S.data.alocacoes,comAloc={};Object.keys(A).forEach(function(k){comAloc[A[k].disciplinaId]=1});
   var lista=function(ord){var vis={};return Object.keys(D).map(function(k){return Object.assign({_id:k},D[k])}).filter(function(d){return d.modulo===cur.m&&String(d.ordem)===String(ord)&&comAloc[d._id]&&!semAoVivo(d)}).filter(function(d){var c=chaveDisc(d.nome||'');if(vis[c])return false;vis[c]=1;return true}).sort(function(a,b){return natural(a.nome,b.nome)})};
-  var L1=lista(1),L2=lista(2);
-  var HR={'Disciplina 01':'19h às 20h30','Disciplina 02':'20h40 às 22h10'};
-  var cel=function(L,rot){return L.length?'<div class="mo-dl" title="'+rot+' · aula ao vivo · '+HR[rot]+'">'+L.map(function(d){return '<span>'+esc(d.nome)+'<em>'+HR[rot]+'</em></span>'}).join('')+'</div>':'<span class="mo-i" title="'+rot+' · aula ao vivo">'+ico+'</span>'};
-  var cab='',l1='',l2='',l3='';for(var s=1;s<=10;s++){var si=isoAdd(cur.ini,(s-1)*7),sf=isoAdd(si,s>8?5:4),c=(n===s?' at':'')+(n>s?' ok':'');
-    cab+='<div class="mo-sh'+c+'"><b>S'+s+'</b><small>'+fmtBR(si).slice(0,5)+' a '+fmtBR(sf).slice(0,5)+'</small></div>';
-    l1+='<div class="mo-c'+c+'">'+(s<=8&&s%2?cel(L1,'Disciplina 01'):'')+'</div>';
-    l2+='<div class="mo-c'+c+'">'+(s<=8&&!(s%2)?cel(L2,'Disciplina 02'):'')+'</div>';
-    l3+='<div class="mo-c'+c+'">'+(s>8?'<span class="mo-p" title="Provas presenciais"></span>':'')+'</div>'}
-  return '<div class="lt-h"><b>'+esc(cur.m)+'</b><span class="lt-st">'+st+'</span><span class="lt-per">'+fmtBR(cur.ini)+' a '+fmtBR(cur.fim)+'</span></div>'
-   +'<div class="mo-g"><div class="mo-lab0"></div><div class="mo-lab0"></div>'+cab
-   +'<div class="mo-av"><b>AULAS AO VIVO</b><small>Aulas via Teams com 01h30 de duração</small></div><div class="mo-d d1">DISCIPLINA 01</div>'+l1
-   +'<div class="mo-d d2">DISCIPLINA 02</div>'+l2
-   +'<div class="mo-pv">PROVAS PRESENCIAIS</div>'+l3+'</div>';
+  var cls=function(s){return (n===s?' at':'')+(n>s?' ok':'')};
+  var cab='';for(var s=1;s<=10;s++){var si=isoAdd(cur.ini,(s-1)*7),sf=isoAdd(si,s>8?5:4);cab+='<th class="lt2-s'+cls(s)+'"><b>S'+s+'</b><small>'+fmtBR(si).slice(0,5)+' a '+fmtBR(sf).slice(0,5)+'</small></th>'}
+  var linha=function(nome,on,tipo){var t='';for(var s=1;s<=10;s++)t+='<td class="'+cls(s).trim()+'">'+(on(s)?'<span class="lt2-dot '+tipo+'"></span>':'')+'</td>';return '<tr><th class="lt2-n">'+nome+'</th>'+t+'</tr>'};
+  var grupo=function(tit,hr,cor,L,on){return '<tr class="lt2-g"><th colspan="11"><span class="lt2-tag" style="background:'+cor+'"></span>'+tit+'<span class="lt2-hr">'+hr+' · ao vivo pelo Teams</span></th></tr>'
+     +(L.length?L.map(function(d){return linha(esc(d.nome),on,tit.indexOf('1')>=0?'d1':'d2')}).join(''):linha('<span class="muted">Sem disciplinas alocadas</span>',function(){return false},''))};
+  return '<style>.lt2{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}.lt2 th,.lt2 td{padding:0}.lt2 col.c0{width:260px}.lt2-s{padding:8px 2px!important;text-align:center;font-weight:400}.lt2-s b{display:block;font-size:13px;color:#1B2A44}.lt2-s small{font-size:10.5px;color:#6B7A90}.lt2-s.at{background:#0E6E7A;border-radius:10px}.lt2-s.at b,.lt2-s.at small{color:#fff}.lt2 td{height:34px;text-align:center;border-bottom:1px solid #EEF1F5}.lt2 td.at{background:#EEF7F8}.lt2 td.ok{opacity:.45}.lt2-n{text-align:left;font-weight:500;font-size:13px;color:#243B5A;padding:0 12px 0 4px!important;border-bottom:1px solid #EEF1F5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lt2-g th{text-align:left;font-size:13px;font-weight:800;color:#1B2A44;padding:18px 4px 8px!important}.lt2-tag{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px;vertical-align:0}.lt2-hr{font-weight:500;color:#6B7A90;margin-left:10px}.lt2-dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:middle}.lt2-dot.d1{background:#2F6FDB}.lt2-dot.d2{background:#7A8699}.lt2-dot.pv{background:#7C3AED}</style>'
+   +'<div class="lt-h"><b>'+esc(cur.m)+'</b><span class="lt-st">'+st+'</span><span class="lt-per">'+fmtBR(cur.ini)+' a '+fmtBR(cur.fim)+'</span></div>'
+   +'<div style="overflow-x:auto"><table class="lt2"><colgroup><col class="c0">'+Array(11).join('<col>')+'</colgroup><thead><tr><th></th>'+cab+'</tr></thead><tbody>'
+   +grupo('1ª disciplina','19h às 20h30','#2F6FDB',lista(1),function(s){return s<=8&&s%2})
+   +grupo('2ª disciplina','20h40 às 22h10','#7A8699',lista(2),function(s){return s<=8&&!(s%2)})
+   +'<tr class="lt2-g"><th colspan="11"><span class="lt2-tag" style="background:#7C3AED"></span>Provas presenciais<span class="lt2-hr">semanas 9 e 10</span></th></tr>'
+   +linha('Provas de todas as disciplinas',function(s){return s>8},'pv')
+   +'</tbody></table></div>';
 }
 function desenharKpis(base){
   var rows=base.filter(function(r){return passa(r,{semStatus:true})});
