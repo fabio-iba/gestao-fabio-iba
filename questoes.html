@@ -266,12 +266,14 @@ dialog::backdrop{background:rgba(25,21,39,.55)}
     <h2>3. Questão</h2><p class="sub">Escolha o tipo e cole o enunciado. Cada tipo tem critérios próprios.</p>
     <div class="tipo-tabs" id="tipos"></div>
     <label>Enunciado da questão<textarea id="txt" placeholder="Cole aqui o enunciado, as alternativas ou a proposta da atividade."></textarea></label>
+    <div style="display:flex;align-items:center;gap:14px;margin-top:14px;flex-wrap:wrap"><button type="button" id="btnAvaliar" style="background:#0E6E7A;color:#fff;border:none;border-radius:999px;padding:11px 22px;font-weight:700;font-size:14px;cursor:pointer">Avaliar questão</button><span id="avStatus" style="font-size:13px;color:#6B7A90">A avaliação usa os temas do ENADE da disciplina e os critérios do tipo escolhido. Depois você pode ajustar qualquer nota.</span></div>
   </section>
 
   <section class="vq-card">
     <h2>4. Avaliação</h2><p class="sub">Dê a nota de 0 a 10 em cada critério. O resultado é a média ponderada pelos pesos.</p>
     <div id="crits"></div>
     <div class="res" id="res"></div>
+    <div id="parecer"></div>
     <p class="sub" style="margin-top:10px">Regra: <b>7,0 ou mais</b> aprovada · <b>de 5,0 a 6,9</b> aprovada com ajustes · <b>abaixo de 5,0</b> reprovada. Qualquer critério eliminatório com nota abaixo de 5 reprova a questão.</p>
   </section>
 </main>
@@ -286,7 +288,7 @@ var CRIT={
  'Objetiva':[['Alinhamento a tema do ENADE','Mede um tema indicado para a disciplina',3,true],['Texto-base com fonte','Situação, dado, gráfico ou texto de apoio com referência, como no ENADE',2,false],['Enunciado e comando claros','Comando afirmativo, sem ambiguidade nem pegadinha',2,true],['Formato e alternativas','Formato do ENADE (resposta única, complementação múltipla I-II-III ou asserção-razão), alternativas plausíveis e um único gabarito',2,true],['Nível cognitivo','Vai além de lembrar: aplicar ou analisar a situação',1,false]],
  'Discursiva':[['Alinhamento a tema do ENADE','Aborda um tema indicado para a disciplina',3,true],['Textos motivadores','Um ou mais textos de apoio com fonte que contextualizam o problema',2,false],['Comando por itens com valor','Itens a), b), c) com o valor em pontos de cada um, como no ENADE',2,true],['Padrão de resposta','Resposta esperada e critérios de correção de cada item definidos',2,true],['Nível cognitivo','Exige analisar, avaliar ou propor solução',1,false]]
 };
-var S={curso:'ADM',disc:'',tipo:'MAPA',temas:{},notas:{}};
+var S={just:{},parecer:null,curso:'ADM',disc:'',tipo:'MAPA',temas:{},notas:{}};
 function $(id){return document.getElementById(id)}
 function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function render(){
@@ -300,8 +302,9 @@ function render(){
  $('temas').innerHTML=tt.length?tt.map(function(x){var on=S.temas[x.t];return '<div class="tema'+(on?' on':'')+'" data-tema="'+esc(x.t)+'"><div class="tema-h"><b>'+esc(x.t)+'</b><span class="tema-n">'+x.r.length+' '+(x.r.length===1?'questão':'questões')+'</span></div><div class="tema-r">'+x.r.map(function(r){return '<button type="button" class="qref" data-c="'+(window.ENADE_RH&&ENADE_RH.ce.concat(ENADE_RH.fg).indexOf(x)>=0?'RH':(window.ENADE_PG&&ENADE_PG.ce.concat(ENADE_PG.fg).indexOf(x)>=0?'PG':'ADM'))+'" data-q="'+r.e+' '+r.q+'" data-g="'+esc(r.g)+'" title="Ver a questão">'+r.e+' · '+r.q+(r.g&&r.g!=='discursiva'?' ('+esc(r.g)+')':r.g==='discursiva'?' (disc.)':'')+'</span>'}).join('')+'</div></div>'}).join(''):'<span class="sub" style="margin:0">Sem tema indicado. Os temas desta disciplina entram quando as provas do ENADE forem analisadas.</span>';
  $('tipos').innerHTML=['MAPA','Objetiva','Discursiva'].map(function(t){return '<button type="button" class="'+(t===S.tipo?'on':'')+'" data-tipo="'+t+'">'+(t==='MAPA'?'MAPA':'Atividade '+t.toLowerCase())+'</button>'}).join('');
  var C=CRIT[S.tipo];
- $('crits').innerHTML='<div class="crit" style="font-size:12px;color:#6B7A90;font-weight:700"><span>Critério</span><span class="peso">Peso</span><span>Nota</span></div>'+C.map(function(c,i){var v=S.notas[S.tipo+i];return '<div class="crit"><div><b>'+esc(c[0])+(c[3]?' <span style="color:#B42318;font-size:11px">· eliminatório</span>':'')+'</b><small>'+esc(c[1])+'</small></div><span class="peso">'+c[2]+'</span><select class="vq-f" data-nota="'+i+'"><option value="">—</option>'+[10,9,8,7,6,5,4,3,2,1,0].map(function(n){return '<option'+(String(v)===String(n)?' selected':'')+'>'+n+'</option>'}).join('')+'</select></div>'}).join('');
+ $('crits').innerHTML='<div class="crit" style="font-size:12px;color:#6B7A90;font-weight:700"><span>Critério</span><span class="peso">Peso</span><span>Nota</span></div>'+C.map(function(c,i){var v=S.notas[S.tipo+i];return '<div class="crit"><div><b>'+esc(c[0])+(c[3]?' <span style="color:#B42318;font-size:11px">· eliminatório</span>':'')+'</b><small>'+esc(c[1])+'</small>'+(S.just[S.tipo+i]?'<small style="color:#0E6E7A;font-style:italic">Avaliação: '+esc(S.just[S.tipo+i])+'</small>':'')+'</div><span class="peso">'+c[2]+'</span><select class="vq-f" data-nota="'+i+'"><option value="">—</option>'+[10,9,8,7,6,5,4,3,2,1,0].map(function(n){return '<option'+(String(v)===String(n)?' selected':'')+'>'+n+'</option>'}).join('')+'</select></div>'}).join('');
  resultado();
+ $('parecer').innerHTML=htmlParecer();
 }
 function resultado(){
  var C=CRIT[S.tipo],soma=0,pes=0,falta=0,elim=false;
@@ -320,7 +323,41 @@ document.addEventListener('change',function(e){var t=e.target;
  else if(t.dataset.nota!==undefined){S.notas[S.tipo+t.dataset.nota]=t.value;resultado()}});
 document.addEventListener('click',function(e){var qb=e.target.closest('.qref');if(qb){verQuestao(qb.dataset.q,qb.dataset.g,qb.dataset.c);return}var tm=e.target.closest('[data-tema]');if(tm){S.temas[tm.dataset.tema]=!S.temas[tm.dataset.tema];render();return}var b=e.target.closest('button');if(!b)return;
  
- else if(b.dataset.tipo){S.tipo=b.dataset.tipo;render()}});
+ else if(b.dataset.tipo){S.tipo=b.dataset.tipo;S.parecer=null;render()}else if(b.id==='btnAvaliar'){avaliarIA()}});
+function extrairJSON(t){t=String(t||'');try{return JSON.parse(t)}catch(e){}var i=t.indexOf('{'),j=t.lastIndexOf('}');if(i>=0&&j>i)return JSON.parse(t.slice(i,j+1));throw new Error('A resposta veio fora do formato esperado.')}
+function avaliarIA(){
+ var txt=$('txt').value.trim(),st=$('avStatus'),b=$('btnAvaliar');
+ if(txt.length<40){st.textContent='Cole o enunciado completo da questão antes de avaliar.';st.style.color='#B42318';return}
+ if(!window.GFI||!GFI.api){st.textContent='Sem conexão com o servidor. Recarregue a página.';st.style.color='#B42318';return}
+ var BASE=S.curso==='curso-recursos-humanos'&&window.ENADE_RH?ENADE_RH:(S.curso==='PGER'&&window.ENADE_PG?ENADE_PG:ENADE);
+ var fonte=S.curso==='curso-institucionais'?ENADE.fg:BASE.ce.concat(BASE.fg);
+ var temas=fonte.filter(function(x){return x.d.some(function(n){return norm(n)===norm(S.disc)})}).map(function(x){return x.t});
+ var marc=Object.keys(S.temas).filter(function(t){return S.temas[t]});
+ var C=CRIT[S.tipo];
+ var prompt='Você é avaliador de questões de prova de cursos de graduação EAD, com base no padrão do ENADE (INEP).\n'
+  +'Curso: '+(CURSOS[S.curso]||S.curso)+'. Disciplina: '+S.disc+'. Tipo de questão: '+(S.tipo==='MAPA'?'MAPA (atividade aplicada)':'Atividade '+S.tipo.toLowerCase())+'.\n'
+  +'Temas do ENADE indicados para a disciplina: '+(temas.length?temas.join('; '):'nenhum tema indicado')+'.\n'
+  +(marc.length?'O professor indicou que a questão aborda: '+marc.join('; ')+'.\n':'')
+  +'\nCritérios (nota de 0 a 10 em cada um):\n'+C.map(function(c,i){return (i+1)+'. '+c[0]+' (peso '+c[2]+(c[3]?', eliminatório':'')+'): '+c[1]}).join('\n')
+  +'\n\nQUESTÃO (entre as marcas <<< e >>>):\n<<<\n'+txt+'\n>>>\n\n'
+  +'Avalie com rigor e imparcialidade. Se a questão não tiver relação com nenhum tema indicado, dê nota baixa no alinhamento. Se for objetiva, confira se há um único gabarito defensável.\n'
+  +'Responda somente com JSON válido, em português, neste formato: {"notas":[{"criterio":1,"nota":7,"justificativa":"uma frase"}],"tema":"tema do ENADE mais próximo ou nenhum","pontos_fortes":["..."],"ajustes":["sugestão objetiva"],"versao_sugerida":"reescrita curta do trecho a ajustar, se necessário"}';
+ b.disabled=true;b.style.opacity=.6;st.style.color='#6B7A90';st.textContent='Avaliando… isso leva de 20 a 60 segundos.';
+ GFI.api('ia',{prompt:prompt,max:3000}).then(extrairJSON).then(function(r){
+  (r.notas||[]).forEach(function(n){var i=Number(n.criterio)-1;if(i>=0&&i<C.length){S.notas[S.tipo+i]=Math.max(0,Math.min(10,Math.round(Number(n.nota))));S.just[S.tipo+i]=n.justificativa||''}});
+  S.parecer=r;render();st.textContent='Avaliação concluída. Confira as justificativas e ajuste as notas se precisar.';st.style.color='#146C45';
+ }).catch(function(e){st.textContent='Não foi possível avaliar: '+((e&&e.message)||'erro desconhecido');st.style.color='#B42318'})
+ .then(function(){b.disabled=false;b.style.opacity=1});
+}
+function htmlParecer(){var r=S.parecer;if(!r)return '';
+ var li=function(a){return (a||[]).filter(Boolean).map(function(x){return '<li>'+esc(x)+'</li>'}).join('')};
+ return '<div style="margin-top:16px;border:1px solid #E4E8EE;border-radius:14px;padding:16px 18px;background:#FAFBFC">'
+  +'<b style="font-size:14px">Parecer da avaliação</b>'
+  +(r.tema?'<p style="margin:8px 0 0;font-size:13px"><b>Tema do ENADE identificado:</b> '+esc(r.tema)+'</p>':'')
+  +(r.pontos_fortes&&r.pontos_fortes.length?'<p style="margin:10px 0 4px;font-size:13px;font-weight:700;color:#146C45">Pontos fortes</p><ul style="margin:0;padding-left:20px;font-size:13px">'+li(r.pontos_fortes)+'</ul>':'')
+  +(r.ajustes&&r.ajustes.length?'<p style="margin:10px 0 4px;font-size:13px;font-weight:700;color:#8F5400">Ajustes sugeridos</p><ul style="margin:0;padding-left:20px;font-size:13px">'+li(r.ajustes)+'</ul>':'')
+  +(r.versao_sugerida?'<p style="margin:10px 0 4px;font-size:13px;font-weight:700">Versão sugerida</p><p style="margin:0;font-size:13px;white-space:pre-wrap">'+esc(r.versao_sugerida)+'</p>':'')
+  +'</div>'}
 function formatarQ(txt,g){
  var L=txt.split('\n'),corpo=L[0],itens=[],alts=[],ex=[];
  L.slice(1).forEach(function(l){var m=l.match(/^([A-E])\) (.*)$/);if(m){alts.push([m[1],m[2]]);return}m=l.match(/^(I{1,3}|IV|V)\. (.*)$/);if(m){itens.push([m[1],m[2]]);return}m=l.match(/^([abc])\) (.*)$/);if(m){ex.push([m[1],m[2]]);return}
