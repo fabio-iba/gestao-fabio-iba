@@ -42,6 +42,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .periodo{display:flex;gap:10px;flex-wrap:wrap}
 .periodo label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:rgba(255,255,255,.9);font-weight:600}
 .periodo select{background:#fff;border:1.5px solid var(--btn-line);color:#221D35;border-radius:999px;padding:8px 14px;min-width:140px;min-height:40px}
+@media(max-width:760px){.kpi4{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 .lk{border:1px solid var(--line);background:#fff;border-radius:99px;padding:4px 12px;font:inherit;font-weight:700;font-size:12.5px;cursor:pointer;color:#0F6E7A}
 .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0;justify-content:flex-start}
 .tabs button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 16px 8px 14px;font-weight:600;display:inline-flex;align-items:center;gap:7px;color:var(--muted);box-shadow:var(--shadow);cursor:pointer;transition:transform .12s ease,box-shadow .12s ease,border-color .12s ease}
@@ -313,7 +314,7 @@ var COMP=[
 
 var MODS=['Módulo 51','Módulo 52','Módulo 53','Módulo 54'];
 var TABS_MED=[['geral','Painel'],['pessoas','Pessoas e jornada'],['aloc','Alocações e entregas'],['proj','Projetos']];
-var TABS_PROF=[['pvis','Visão geral'],['plista','Professores'],['pcarga','Carga por módulo'],['pent','Entregas'],['phor','Horários']];
+var TABS_PROF=[['pvis','Painel'],['plista','Pessoas e jornada'],['pcarga','Alocações e carga'],['pent','Entregas'],['pproj','Projetos']];
 var TABS=TABS_MED;
 var S={area:'',tab:'geral',ficha:'',editCoord:'',fPapel:'',fBusca:'',reg:{},feriados:{},ano:'2027',mod:'',med:'',sem:0,gd:{},checks:{},db:null,carregado:false,podeEditar:true};
 
@@ -516,84 +517,73 @@ function filtroProfs(){var b=norm(S.fBusca);return profs().filter(function(p){re
 function ehConvidado(p){return !!(p&&p.externo)}
 function tagConv(p){return ehConvidado(p)?' <span class="pill" style="background:#ECE9FC;color:#5B4BD6">convidado · outra coordenação</span>':''}
 function lnkProf(p){return '<button type="button" data-ficha="'+esc(p.id)+'" style="border:0;background:none;padding:0;font:inherit;font-weight:700;color:var(--accent);cursor:pointer;text-align:left">'+esc(p.nome)+'</button>'}
+function sitCarga(v,max){if(max===null)return '<span class="mut">'+v+' '+pl(v,'aula','aulas')+' (sem meta cadastrada)</span>';var f=max-v;
+  if(f===0)return '<b style="color:var(--ok)">✓ Completa · '+v+' '+pl(v,'aula','aulas')+'</b>';
+  if(f<0)return '<b style="color:var(--bad)">Acima: '+v+' de '+max+' aulas (+'+(-f)+')</b>';
+  return '<b style="color:var(--warn)">Faltam '+f+' '+pl(f,'aula','aulas')+'</b> <span class="mut">('+v+' de '+max+')</span>'}
+function papelTxt(p){return p.papel==='regente'?'Regente':'Formador'}
+
+/* PAINEL: só indicadores, alertas e aniversariantes */
 function htmlPVis(){
-  var ps=profs(),ct=0,al=0,inc=0,acima=0,venc=0,prox=0;
+  var ps=profs(),meus=ps.filter(function(p){return !ehConvidado(p)}),ct=0,al=0,inc=0,acima=0,venc=0,prox=0,semHor=0,mes=new Date().getMonth()+1;
   ps.forEach(function(p){var c=cargaDe(p.id),n=contratoDe(p),e=resumoEnt(p.id);al+=c.total;if(n!==null){ct+=n;if(c.total<n)inc++;if(c.total>n)acima++}venc+=e.vencida;prox+=e.prox});
-  var form=ps.filter(function(p){return p.papel==='formador'}).length,reg=ps.length-form;
-  var h='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px">'
-   +kpi('Professores (formadores e regentes)',ps.length,'var(--accent)')
-   +kpi('Convidados de outra coordenação',ps.filter(ehConvidado).length,'#5B4BD6')
+  meus.forEach(function(p){if(!horDe(p))semHor++});
+  var h='<div class="kpi4" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:6px">'
+   +kpi('Meus professores',meus.length,'var(--accent)')
+   +kpi('Convidados de outra coordenação',ps.length-meus.length,'#5B4BD6')
    +kpi('Aulas alocadas / contratadas',al+' / '+ct,'#1D6FA3')
    +kpi('Com carga incompleta',inc,inc?'var(--warn)':'var(--ok)')
    +kpi('Acima do contrato',acima,acima?'var(--bad)':'var(--ok)')
    +kpi('Entregas vencidas',venc,venc?'var(--bad)':'var(--ok)')
-   +kpi('Entregas nos próximos 14 dias',prox,'#5B4BD6')+'</div>';
-  var pend=[];
-  ps.sort(function(a,b){return a.nome.localeCompare(b.nome,'pt-BR')}).forEach(function(p){var c=cargaDe(p.id),n=contratoDe(p),e=resumoEnt(p.id),m=membroReg(p);
-    var lim=limiteComigo(p),comp=n!==null&&lim!==null&&lim<n;
-    if(n===null){if(!ehConvidado(p))pend.push([p,'Sem aulas de contrato cadastradas'])}
-    else if(comp){var fc=lim-c.minhas,fo=(n-lim)-c.outras;
-      pend.push([p,'Compartilhado · Comigo: '+(fc<=0?'✓ completa ('+c.minhas+' aulas)':'faltam '+fc+' ('+c.minhas+' de '+lim+')')+' · Outra coordenação: '+(fo<=0?'✓ completa ('+c.outras+' aulas)':'faltam '+fo+' ('+c.outras+' de '+(n-lim)+')')])}
-    else if(c.total<n)pend.push([p,'Faltam '+(n-c.total)+' aulas para completar o contrato ('+c.total+' de '+n+')']);else if(c.total>n)pend.push([p,c.total+' aulas alocadas para '+n+' do contrato']);else pend.push([p,'✓ Carga horária completa · '+c.total+' aulas']);
-    if(e.vencida)pend.push([p,e.vencida+' '+pl(e.vencida,'entrega vencida','entregas vencidas')]);
-    if(!p.email)pend.push([p,'Sem e-mail no cadastro']);
-    if(m&&m.vinculos&&m.vinculos.length&&!m.assinatura)pend.push([p,'Membro do NDE/Colegiado sem assinatura cadastrada'])});
-  // carga de cada professor: comigo (limite da minha coordenação) e com os outros coordenadores (restante do contrato)
-  function sit(v,max){if(max===null)return '<span class="mut">'+v+' '+pl(v,'aula','aulas')+' (sem meta cadastrada)</span>';var f=max-v;
-    if(f===0)return '<b style="color:var(--ok)">✓ Completa · '+v+' '+pl(v,'aula','aulas')+'</b>';
-    if(f<0)return '<b style="color:var(--bad)">Acima: '+v+' de '+max+' aulas (+'+(-f)+')</b>';
-    return '<b style="color:var(--warn)">Faltam '+f+' '+pl(f,'aula','aulas')+'</b> <span class="mut">('+v+' de '+max+')</span>'}
-  var carga=ps.filter(function(p){return !ehConvidado(p)}).map(function(p){var c=cargaDe(p.id),n=contratoDe(p),lim=limiteComigo(p),comp=n!==null&&lim!==null&&lim<n;
-    var tipo=comp?'<span class="pill" style="background:#E3F0FA;color:#1D6FA3">Compartilhado</span>':'<span class="pill" style="background:#EEF2F5;color:#475467">Só comigo</span>';
-    var com=comp?sit(c.minhas,lim):sit(c.minhas,n),out=comp?sit(c.outras,n-lim):(c.outras?c.outras+' '+pl(c.outras,'aula','aulas'):'<span class="mut">—</span>');
-    var tot=sit(c.total,n);
-    return '<tr><td>'+lnkProf(p)+' <small class="mut">'+(p.papel==='regente'?'regente':'formador')+'</small><br>'+tipo+'</td><td>'+com+'</td><td>'+out+'</td><td>'+tot+'</td></tr>'}).join('');
-  h+='<div class="sec-h"><div><h2>Carga horária dos professores</h2><p class="mut">Compartilhado = parte do contrato é com você e parte com outra coordenação. Só comigo = o contrato todo é com você.</p></div></div>'
-   +'<div class="tw" style="margin-bottom:18px"><table><thead><tr><th style="text-align:left">Professor</th><th style="text-align:left">Comigo</th><th style="text-align:left">Outra coordenação</th><th style="text-align:left">Contrato total</th></tr></thead><tbody>'+carga+'</tbody></table></div>';
-  h+='<div class="sec-h"><div><h2>Situação dos professores</h2><p class="mut">Carga (completa ou não), entregas e cadastro de todos os formadores e regentes, inclusive as aulas em outras coordenações.</p></div></div>';
-  if(!pend.length)return h+'<div class="card vazio"><b>Tudo em dia</b>Nenhuma pendência encontrada.</div>';
-  return h+'<div class="tw"><table><thead><tr><th style="text-align:left">Professor</th><th style="text-align:left">Pendência</th></tr></thead><tbody>'
-   +pend.map(function(x){return '<tr><td>'+lnkProf(x[0])+' <small class="mut">'+(x[0].papel==='regente'?'regente':'formador')+'</small>'+tagConv(x[0])+'</td><td>'+esc(x[1])+'</td></tr>'}).join('')+'</tbody></table></div>';
+   +kpi('Entregas nos próximos 14 dias',prox,'#5B4BD6')
+   +kpi('Jornadas informadas',(meus.length-semHor)+' de '+meus.length,semHor?'var(--warn)':'var(--ok)')+'</div>';
+  var al2=[];
+  ps.slice().sort(function(a,b){return a.nome.localeCompare(b.nome,'pt-BR')}).forEach(function(p){var c=cargaDe(p.id),n=contratoDe(p),e=resumoEnt(p.id),m=membroReg(p);
+    if(n===null){if(!ehConvidado(p))al2.push([p,'Sem aulas de contrato cadastradas','pcarga'])}
+    else if(c.total<n)al2.push([p,'Carga incompleta: faltam '+(n-c.total)+' aulas ('+c.total+' de '+n+')','pcarga']);else if(c.total>n)al2.push([p,'Acima do contrato: '+c.total+' aulas para '+n,'pcarga']);
+    if(e.vencida)al2.push([p,e.vencida+' '+pl(e.vencida,'entrega vencida','entregas vencidas'),'pent']);
+    if(!p.email)al2.push([p,'Sem e-mail no cadastro','plista']);
+    if(!ehConvidado(p)&&!horDe(p))al2.push([p,'Jornada de '+S.ano+' não informada','plista']);
+    if(m&&m.vinculos&&m.vinculos.length&&!m.assinatura)al2.push([p,'Membro do NDE/Colegiado sem assinatura cadastrada','plista'])});
+  var ABA={pcarga:'Alocações e carga',pent:'Entregas',plista:'Pessoas e jornada'};
+  h+=secH('O que pede sua atenção','Só o que precisa de ação. Clique no nome para abrir a ficha ou na aba indicada para resolver.');
+  h+=al2.length?tabela(['Professor','Pendência','Onde resolver'],al2.map(function(x){return '<tr><td style="text-align:left">'+lnkProf(x[0])+' <small class="mut">'+papelTxt(x[0]).toLowerCase()+'</small>'+tagConv(x[0])+'</td><td>'+esc(x[1])+'</td><td style="text-align:center"><button type="button" data-tab="'+x[2]+'" class="lk">'+ABA[x[2]]+'</button></td></tr>'})):'<div class="card" style="padding:14px 18px"><b style="color:var(--ok)">✓ Nada pendente.</b></div>';
+  var aniv=meus.filter(function(p){var x=dmy(p.aniversario);return x&&x.m===mes}).sort(function(x,y){return dmy(x.aniversario).d-dmy(y.aniversario).d});
+  h+=secH('Aniversariantes do mês')+'<div class="card" style="padding:14px 18px">'+(aniv.length?aniv.map(function(p){var x=dmy(p.aniversario);return '<div style="display:flex;gap:12px;align-items:center;padding:4px 0"><b style="min-width:54px">'+(x.d<10?'0':'')+x.d+'/'+(x.m<10?'0':'')+x.m+'</b><span>'+esc(p.nome)+'</span><span class="mut" style="font-size:12px">'+papelTxt(p).toLowerCase()+'</span></div>'}).join(''):'<span class="mut">Nenhum professor faz aniversário neste mês.</span>')+'</div>';
+  return h;
 }
+
+/* PESSOAS E JORNADA: dados pessoais, vínculo e horários */
 function htmlPLista(){
   if(S.ficha)return htmlFicha(S.ficha);
   var ps=filtroProfs();
   var h='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px"><input id="p-busca" placeholder="Buscar professor" value="'+esc(S.fBusca)+'" style="padding:9px 12px;border-radius:10px;border:1px solid var(--line);min-width:240px;font:inherit">'
    +[['','Meus professores'],['conv','Convidados (outras coordenações)']].map(function(o){return '<button type="button" data-fp="'+o[0]+'" style="border:1px solid var(--line);border-radius:99px;padding:7px 14px;font:inherit;font-weight:700;cursor:pointer;'+(S.fPapel===o[0]?'background:var(--accent);color:#fff;border-color:var(--accent)':'background:#fff')+'">'+o[1]+'</button>'}).join('')+'</div>';
-  h+='<div class="tw"><table><thead><tr><th style="text-align:left">Professor</th><th>Contrato</th><th>Aulas comigo</th><th>Outras coord.</th><th>Total / contrato</th><th>Situação</th><th>Entregas</th><th>Score</th><th style="text-align:left">NDE / Colegiado</th></tr></thead><tbody>';
-  ps.forEach(function(p){var c=cargaDe(p.id),n=contratoDe(p),e=resumoEnt(p.id),m=membroReg(p),lm=limiteComigo(p);
-    h+='<tr><td>'+lnkProf(p)+'<br><small class="mut">'+(p.papel==='regente'?'Regente':'Formador')+'</small>'+tagConv(p)+'</td>'
-     +'<td style="text-align:center">'+esc(p.contrato||'—')+'</td>'
-     +'<td style="text-align:center">'+c.minhas+(lm!==null?'<br><small class="mut">limite '+lm+'</small>':'')+'</td>'
-     +'<td style="text-align:center">'+c.outras+'</td>'
-     +'<td style="text-align:center;min-width:110px">'+c.total+' / '+(n===null?'—':n)+pctBar(c.total,n)+'</td>'
-     +'<td style="text-align:center">'+situacaoCarga(p,c)+'</td>'
-     +'<td style="text-align:center">'+(e.total?(e.vencida?'<span class="pill bad">'+e.vencida+' vencidas</span><br>':'')+'<small class="mut">'+(e.ok+e.atraso)+' de '+e.total+' entregues</small>':'<span class="mut">—</span>')+'</td>'
-     +'<td style="text-align:center">'+e.score+'</td>'
-     +'<td><small>'+esc(vincTxt(m)||'—')+'</small></td></tr>'});
-  return h+'</tbody></table></div><p class="mut" style="margin-top:10px">Clique no nome para abrir a ficha. Aulas: cada dia da semana marcado conta 4 aulas (EAD) ou 9 (estendida); disciplina sinérgica conta uma vez. "Outras coord." são as disciplinas cadastradas como outra coordenação.</p>';
+  h+=secH('Pessoas','Dados pessoais, contrato e vínculos (fonte: TOTVS Meu RH e Gestão Regulatória). Clique no nome para abrir a ficha completa.');
+  h+=tabela(['Professor','Contrato','Matrícula','E-mail','Telefone','Nascimento','Admissão','NDE / Colegiado','Jornada '+esc(S.ano)],ps.map(function(p){var ida=idade(p.aniversario),tc=tempoCasa(p.admissao),m=membroReg(p);
+    return '<tr><td style="text-align:left">'+lnkProf(p)+'<br><small class="mut">'+papelTxt(p)+'</small>'+tagConv(p)+'</td><td style="text-align:center">'+esc(p.contrato||'—')+'</td><td style="text-align:center">'+esc(p.matricula||'—')+'</td><td>'+(p.email?'<a href="mailto:'+esc(p.email)+'">'+esc(p.email)+'</a>':'—')+'</td><td style="text-align:center;white-space:nowrap">'+esc(foneFmt(p.celular))+'</td><td style="text-align:center">'+esc(p.aniversario||'—')+(ida!=null?'<br><small class="mut">'+ida+' anos</small>':'')+'</td><td style="text-align:center">'+esc(p.admissao||'—')+(tc?'<br><small class="mut">'+esc(tc)+'</small>':'')+'</td><td><small>'+esc(vincTxt(m)||'—')+'</small></td><td style="text-align:center">'+(ehConvidado(p)?'<span class="mut">—</span>':horResumo(p))+'</td></tr>'}));
+  if(S.fPapel==='conv')return h;
+  return h+'<div style="margin-top:22px"></div>'+htmlHor();
 }
 function linhaInfo(r,v){return '<div style="display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)"><span class="mut" style="min-width:150px">'+r+'</span><span>'+v+'</span></div>'}
 var DIAS={sem2:'2ª',sem3:'3ª',sem4:'4ª',sem5:'5ª',sem6:'6ª'};
 function htmlFicha(pid){
   var p=(S.gd.pessoas||{})[pid];if(!p){S.ficha='';return htmlPLista()}
   var c=cargaDe(pid),n=contratoDe(p),e=resumoEnt(pid),m=membroReg(p),D=S.gd.disciplinas||{},hab=(S.gd.habilitacoes||{})[pid]||{},es0=(S.gd.escolhas||{})[pid];
-  var h='<button type="button" data-ficha="" style="border:1px solid var(--line);background:#fff;border-radius:99px;padding:7px 14px;font:inherit;font-weight:700;cursor:pointer">← Lista de professores</button>';
-  h+='<div class="sec-h" style="margin-top:12px"><div><h2>'+esc(p.nome)+'</h2><p class="mut">'+(p.papel==='regente'?'Professor regente':'Professor formador')+(p.contrato?' · '+esc(p.contrato):'')+'</p>'+(ehConvidado(p)?'<p>'+tagConv(p)+'</p>':'')+'</div></div>';
-  h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px">';
-  h+='<div class="card" style="padding:16px"><b>Cadastro</b>'+linhaInfo('E-mail',esc(p.email||'—'))+linhaInfo('Celular',esc(p.celular||'—'))+linhaInfo('Titulação',esc((m&&m.titulacao)||'—'))+linhaInfo('Formação',esc((m&&m.formacao)||'—'))+linhaInfo('Regime',esc((m&&m.regime)||'—'))
-    +linhaInfo('Lattes',m&&m.lattes?'<a href="'+esc(m.lattes)+'" target="_blank" rel="noopener">abrir</a>':'—')+linhaInfo('Assinatura',m&&m.assinatura?'<span class="pill ok">cadastrada</span>':'<span class="pill warn">não cadastrada</span>')
-    +linhaInfo('NDE / Colegiado',esc(vincTxt(m)||'não participa'))+'</div>';
-  h+='<div class="card" style="padding:16px"><b>Carga horária (aulas)</b>'+linhaInfo('Contrato',n===null?'—':n+' aulas')+linhaInfo('Alocadas comigo',c.minhas+(limiteComigo(p)!==null?' (limite '+limiteComigo(p)+')':''))+linhaInfo('Outras coordenações',c.outras)
-    +linhaInfo('Total',c.total+' '+situacaoCarga(p,c))+pctBar(c.total,n)
+  var lim=limiteComigo(p);
+  var h=cabFicha(p,(p.papel==='regente'?'Professor regente':'Professor formador')+(p.contrato?' · '+esc(p.contrato):'')+(p.matricula?' · matrícula '+esc(p.matricula):'')+(ehConvidado(p)?' · '+tagConv(p):''),'data-ficha=""');
+  h+=secH('Pessoa')+GRADE.replace('margin-top:16px','margin-top:0')+cardDados(p)+(ehConvidado(p)?'':cardJornada(p))
+   +'<div class="card" style="padding:16px 18px">'+cardT('Formação e vínculos')+linF('Titulação',esc((m&&m.titulacao)||'—'))+linF('Formação',esc((m&&m.formacao)||'—'))+linF('Regime',esc((m&&m.regime)||'—'))+linF('Lattes',m&&m.lattes?'<a href="'+esc(m.lattes)+'" target="_blank" rel="noopener">abrir</a>':'—')+linF('Assinatura',m&&m.assinatura?'<span class="pill ok">cadastrada</span>':'<span class="pill warn">não cadastrada</span>')+linF('NDE / Colegiado',esc(vincTxt(m)||'não participa'))+'</div>'
+   +cardProjetos(p)+'</div>';
+  h+=secH('Trabalho e indicadores')+GRADE.replace('margin-top:16px','margin-top:0')
+   +'<div class="card" style="padding:16px 18px">'+cardT('Carga horária (aulas)')+linF('Contrato',n===null?'—':n+' aulas')+linF('Comigo',c.minhas+(lim!==null?' (limite '+lim+')':''))+linF('Outras coord.',c.outras)+linF('Total',c.total+' '+situacaoCarga(p,c))+pctBar(c.total,n)
     +'<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px">'+MODS.map(function(md){var x=cargaDe(pid,md);return '<div style="text-align:center;border:1px solid var(--line);border-radius:10px;padding:6px"><small class="mut">'+md.replace('Módulo ','M')+'</small><div style="font-weight:800">'+x.total+'</div></div>'}).join('')+'</div>'
-    +linhaInfo('Dias disponíveis',(hab.dias||[]).map(function(d){return DIAS[d]||d}).join(', ')||'—')+'</div>';
-  h+='<div class="card" style="padding:16px"><b>Entregas</b>'+linhaInfo('Score',e.score)+linhaInfo('Entregues no prazo',e.ok)+linhaInfo('Entregues com atraso',e.atraso)+linhaInfo('Vencidas',e.vencida?'<span class="pill bad">'+e.vencida+'</span>':'0')+linhaInfo('Pendentes',e.pendente+(e.prox?' ('+e.prox+' nos próximos 14 dias)':''))
-    +linhaInfo('Escolha de disciplinas',es0?'enviada em '+br(String(es0.enviadoEm||'').slice(0,10))+' · '+((es0.lista||[]).length)+' disciplinas':'não enviada')+'</div>';
-  h+='</div>';
+    +linF('Dias disponíveis',(hab.dias||[]).map(function(d){return DIAS[d]||d}).join(', ')||'—')+'</div>'
+   +'<div class="card" style="padding:16px 18px">'+cardT('Entregas')+linF('Score',e.score)+linF('No prazo',e.ok)+linF('Com atraso',e.atraso)+linF('Vencidas',e.vencida?'<span class="pill bad">'+e.vencida+'</span>':'0')+linF('Pendentes',e.pendente+(e.prox?' ('+e.prox+' em 14 dias)':''))
+    +linF('Escolha de disciplinas',es0?'enviada em '+br(String(es0.enviadoEm||'').slice(0,10))+' · '+((es0.lista||[]).length)+' disciplinas':'não enviada')+'</div></div>';
   var als=alocsDe(pid).map(function(a){return {a:a,d:D[a.disciplinaId]||{}}}).sort(function(x,y){return String(x.d.modulo).localeCompare(String(y.d.modulo))||(x.d.ordem||0)-(y.d.ordem||0)});
   var cs=[];
-  h+='<div class="sec-h" style="margin-top:18px"><div><h2>Disciplinas na sua coordenação</h2></div></div>';
+  h+=secH('Alocações na sua coordenação','Disciplinas, dias, datas das aulas e mediação.');
   if(!als.length)h+='<div class="card vazio">Nenhuma alocação na sua coordenação.</div>';
   else h+='<div class="tw"><table><thead><tr><th style="text-align:left">Módulo</th><th style="text-align:left">Disciplina</th><th style="text-align:left">Curso</th><th>Tipo</th><th>Dias</th><th>Aulas</th><th style="text-align:left">Datas das aulas</th><th style="text-align:left">Mediação</th></tr></thead><tbody>'
     +als.map(function(x){var a=x.a,d=x.d,ds=(a.datasAulas||[]).slice().sort();
@@ -605,7 +595,7 @@ function htmlFicha(pid){
     +'</tbody></table></div>';
   h+=htmlCoordsFicha(pid);
   var es=entregasDe(pid).sort(function(a,b){return String(a.prazo).localeCompare(String(b.prazo))});
-  h+='<div class="sec-h" style="margin-top:18px"><div><h2>Entregas</h2></div></div>';
+  h+=secH('Entregas do professor','Todas as entregas, por prazo.');
   h+=es.length?tabelaEntregas(es,false):'<div class="card vazio">Nenhuma entrega cadastrada.</div>';
   return h;
 }
@@ -616,7 +606,11 @@ function tabelaEntregas(es,comProf){var D=S.gd.disciplinas||{};
      return '<tr>'+(comProf?'<td>'+lnkProf(p)+'</td>':'')+'<td>'+esc(e.atividade)+'</td><td>'+esc(d.nome||'—')+'</td><td style="text-align:center">'+esc((d.modulo||'').replace('Módulo ','M'))+'</td><td style="text-align:center">'+br(e.prazo)+'</td><td style="text-align:center">'+(e.entregueEm?br(String(e.entregueEm).slice(0,10)):'—')+'</td><td style="text-align:center"><span class="pill '+st[0]+'">'+st[1]+'</span></td></tr>'}).join('')+'</tbody></table></div>'}
 function htmlPCarga(){
   var ps=filtroProfs(),tot=[0,0,0,0];
-  var h='<div class="sec-h"><div><h2>Carga por módulo</h2><p class="mut">Aulas de cada professor em cada módulo (sua coordenação + outras coordenações).</p></div></div>';
+  var h=secH('Carga horária por coordenação','Compartilhado = parte do contrato é com você e parte com outra coordenação. Só comigo = o contrato todo é com você. Disciplinas de outra coordenação são cadastradas na ficha do professor (botão +).');
+  h+=tabela(['Professor','Comigo','Outra coordenação','Contrato total'],ps.filter(function(p){return !ehConvidado(p)}).map(function(p){var c=cargaDe(p.id),n=contratoDe(p),lim=limiteComigo(p),comp=n!==null&&lim!==null&&lim<n;
+    var tipo=comp?'<span class="pill" style="background:#E3F0FA;color:#1D6FA3">Compartilhado</span>':'<span class="pill" style="background:#EEF2F5;color:#475467">Só comigo</span>';
+    return '<tr><td style="text-align:left">'+lnkProf(p)+' <small class="mut">'+papelTxt(p).toLowerCase()+'</small><br>'+tipo+'</td><td>'+(comp?sitCarga(c.minhas,lim):sitCarga(c.minhas,n))+'</td><td>'+(comp?sitCarga(c.outras,n-lim):(c.outras?c.outras+' '+pl(c.outras,'aula','aulas'):'<span class="mut">—</span>'))+'</td><td>'+sitCarga(c.total,n)+pctBar(c.total,n)+'</td></tr>'}));
+  h+=secH('Carga por módulo','Aulas de cada professor em cada módulo (sua coordenação + outras coordenações). Cada dia da semana marcado conta 4 aulas (EAD) ou 9 (estendida); disciplina sinérgica conta uma vez.');
   h+='<div class="tw"><table><thead><tr><th style="text-align:left">Professor</th>'+MODS.map(function(m){return '<th>'+m.replace('Módulo ','M')+'</th>'}).join('')+'<th>Total</th><th>Contrato</th><th>Situação</th></tr></thead><tbody>';
   ps.forEach(function(p){var c=cargaDe(p.id);h+='<tr><td>'+lnkProf(p)+tagConv(p)+'</td>'
     +MODS.map(function(m,i){var x=cargaDe(p.id,m).total;tot[i]+=x;return '<td style="text-align:center">'+(x||'<span class="mut">—</span>')+'</td>'}).join('')
@@ -629,8 +623,9 @@ function htmlPEnt(){
   var por=function(a,b){return String(a.prazo).localeCompare(String(b.prazo))};
   var venc=es.filter(function(e){return stEntrega(e)==='vencida'}).sort(por),prox=es.filter(function(e){return stEntrega(e)==='pendente'&&e.prazo<=lim}).sort(por),feitas=es.filter(function(e){return e.entregueEm}).length;
   var out='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px">'+kpi('Entregas no '+S.mod,es.length,'var(--accent)')+kpi('Entregues',feitas,'var(--ok)')+kpi('Vencidas',venc.length,venc.length?'var(--bad)':'var(--ok)')+kpi('Próximos 14 dias',prox.length,'#5B4BD6')+'</div>';
-  out+='<div class="sec-h"><div><h2>Vencidas</h2></div></div>'+(venc.length?tabelaEntregas(venc,true):'<div class="card vazio">Nenhuma entrega vencida.</div>');
-  out+='<div class="sec-h" style="margin-top:16px"><div><h2>Vencem nos próximos 14 dias</h2></div></div>'+(prox.length?tabelaEntregas(prox,true):'<div class="card vazio">Nada vence nos próximos 14 dias.</div>');
+  out+=secH('Produtividade por professor','Todas as entregas cadastradas (todos os módulos): entregues no prazo, com atraso, vencidas e score.')+tabela(['Professor','Entregues no prazo','Com atraso','Vencidas','Pendentes','Score'],filtroProfs().map(function(p){var e=resumoEnt(p.id);return '<tr><td style="text-align:left">'+lnkProf(p)+tagConv(p)+'</td><td style="text-align:center">'+e.ok+'</td><td style="text-align:center">'+e.atraso+'</td><td style="text-align:center">'+(e.vencida?'<span class="pill bad">'+e.vencida+'</span>':'0')+'</td><td style="text-align:center">'+e.pendente+'</td><td style="text-align:center;font-weight:800">'+e.score+'</td></tr>'}));
+  out+='<div class="sec-h" style="margin-top:18px"><div><h2>Vencidas · '+esc(S.mod)+'</h2></div></div>'+(venc.length?tabelaEntregas(venc,true):'<div class="card vazio">Nenhuma entrega vencida.</div>');
+  out+='<div class="sec-h" style="margin-top:16px"><div><h2>Vencem nos próximos 14 dias · '+esc(S.mod)+'</h2></div></div>'+(prox.length?tabelaEntregas(prox,true):'<div class="card vazio">Nada vence nos próximos 14 dias.</div>');
   return out;
 }
 
@@ -754,31 +749,36 @@ function htmlAloc(){
 
 /* 4. Projetos */
 function htmlProjetos(){
-  var ms=medsLista(),pj=projetosDisp();
-  var h=secH('Projetos','Em quais projetos cada mediador atua. Marque e clique em Salvar; a coordenação geral cadastrada no painel de Projetos entra automaticamente.');
-  h+='<div class="tw"><table><thead><tr><th style="text-align:left">Mediador</th>'+pj.map(function(n){return '<th style="font-size:12px">'+esc(n)+'</th>'}).join('')+'<th></th></tr></thead><tbody>'
+  var PR=S.area==='prof',ms=PR?profs().filter(function(p){return !ehConvidado(p)}).sort(function(a,b){return a.nome.localeCompare(b.nome,'pt-BR')}):medsLista(),pj=projetosDisp(),lk=PR?lnkProf:lnkMed;
+  var h=secH('Projetos','Em quais projetos cada '+(PR?'professor':'mediador')+' atua. Marque e clique em Salvar; quem está como coordenação ou equipe no painel de Projetos entra marcado automaticamente.');
+  h+='<div class="tw"><table><thead><tr><th style="text-align:left">'+(PR?'Professor':'Mediador')+'</th>'+pj.map(function(n){return '<th style="font-size:12px">'+esc(n)+'</th>'}).join('')+'<th></th></tr></thead><tbody>'
    +ms.map(function(m){var tem=projetosDe(m),auto=projetosDe(Object.assign({},m,{projetos:[]}));
-     return '<tr><td style="text-align:left">'+lnkMed(m)+'</td>'+pj.map(function(n){var on=tem.indexOf(n)>=0,fx=auto.indexOf(n)>=0;return '<td style="text-align:center"><input type="checkbox" class="pj-ck" data-m="'+esc(m.id)+'" value="'+esc(n)+'"'+(on?' checked':'')+(fx?' disabled title="Vem do painel de Projetos"':'')+'></td>'}).join('')+'<td><button type="button" data-pjsalvar="'+esc(m.id)+'" class="lk">Salvar</button></td></tr>'}).join('')+'</tbody></table></div>';
+     return '<tr><td style="text-align:left">'+lk(m)+'</td>'+pj.map(function(n){var on=tem.indexOf(n)>=0,fx=auto.indexOf(n)>=0;return '<td style="text-align:center"><input type="checkbox" class="pj-ck" data-m="'+esc(m.id)+'" value="'+esc(n)+'"'+(on?' checked':'')+(fx?' disabled title="Vem do painel de Projetos"':'')+'></td>'}).join('')+'<td><button type="button" data-pjsalvar="'+esc(m.id)+'" class="lk">Salvar</button></td></tr>'}).join('')+'</tbody></table></div>';
   h+='<div class="card" style="padding:12px 16px;margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>Novo projeto:</b><input id="pj-novo" placeholder="Nome do projeto" style="border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit;min-width:240px"><button type="button" data-pjnovo="1" class="lk">Adicionar coluna</button></div>';
   return h;
 }
 
+
+function linF(r,v){return '<div style="display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line)"><span class="mut" style="font-size:13px">'+r+'</span><b style="font-weight:600;min-width:0;overflow-wrap:break-word">'+v+'</b></div>'}
+function cardT(t,extra){return '<div style="display:flex;align-items:center;justify-content:space-between;min-height:30px;margin-bottom:8px"><h3 style="margin:0;font-size:15px">'+t+'</h3>'+(extra||'')+'</div>'}
+function linEmail(e){return '<div style="padding:8px 0;border-bottom:1px solid var(--line)"><span class="mut" style="font-size:13px;display:block;margin-bottom:3px">E-mail</span>'+(e?'<a href="mailto:'+esc(e)+'" style="font-weight:600;font-size:13px;white-space:nowrap;display:block;overflow:hidden;text-overflow:ellipsis" title="'+esc(e)+'">'+esc(e)+'</a>':'<b>—</b>')+'</div>'}
+function cardDados(m){
+  if(S.medEdit===m.id)return '<div class="card" style="padding:16px 18px;border:2px solid var(--accent)">'+cardT('Editar dados pessoais')+[['ed-matricula','Matrícula',m.matricula],['ed-email','E-mail',m.email],['ed-celular','Telefone (com DDD)',foneFmt(m.celular)==='—'?'':foneFmt(m.celular)],['ed-aniversario','Nascimento (dd/mm/aaaa)',m.aniversario],['ed-admissao','Admissão (dd/mm/aaaa)',m.admissao]].map(function(f){return '<label style="display:block;margin-bottom:8px"><span class="mut" style="font-size:12.5px">'+f[1]+'</span><input id="'+f[0]+'" value="'+esc(f[2]||'')+'" style="display:block;width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit"></label>'}).join('')+'<div style="display:flex;gap:8px;margin-top:6px"><button type="button" data-medsalvar="'+esc(m.id)+'" class="lk" style="background:var(--accent);color:#fff;border-color:transparent">Salvar</button><button type="button" data-mededit="" class="lk">Cancelar</button></div></div>';
+  return '<div class="card" style="padding:16px 18px">'+cardT('Dados pessoais','<button type="button" data-mededit="'+esc(m.id)+'" class="lk">✎ Editar</button>')+linF('Matrícula',esc(m.matricula||'—'))+linEmail(m.email)+linF('Telefone',esc(foneFmt(m.celular)))+linF('Nascimento',esc(m.aniversario||'—'))+linF('Admissão',esc(m.admissao||'—'))+'</div>'}
+function cardJornada(m){var x=horDe(m);
+  return '<div class="card" style="padding:16px 18px">'+cardT('Jornada de trabalho · '+esc(S.ano))+(x?linF('Modalidade',esc(x.modalidade||'—'))+linF('Carga exigida',x.carga?esc(x.carga)+'h':'—')+linF('Na Unicesumar',hmH(totSemana(x)))+DIAS_H.map(function(d){var v=(x.dias||{})[d[0]]||{},t=v.periodos?Object.keys(v.periodos).filter(function(k){return v.periodos[k]}).join(', '):(v.entrada?esc(v.entrada)+'–'+esc(v.saida||''):'—');return linF(d[1],t||'—')}).join(''):'<p class="mut">Ainda não informou a jornada. Envie o link pela aba '+(S.area==='prof'?'Pessoas e jornada':'Pessoas e jornada')+'.</p>')+'</div>'}
+function cardProjetos(m){return '<div class="card" style="padding:16px 18px">'+cardT('Projetos')+chipsProj(m)+'<p class="mut" style="font-size:12.5px;margin-top:8px">Para alterar, use a aba Projetos.</p></div>'}
+function cabFicha(m,sub,voltar){return '<button type="button" '+voltar+' class="lk" style="margin:6px 0 12px">← Voltar</button><div class="card" style="padding:20px;display:flex;gap:18px;align-items:center;flex-wrap:wrap"><span style="display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#0F6E7A,#1D6FA3);color:#fff;font:800 22px Manrope,sans-serif">'+esc(iniciais(m.nome))+'</span><div><h2 style="margin:0">'+esc(m.nome)+'</h2><div class="mut">'+sub+'</div><div style="margin-top:6px">'+chipsProj(m)+'</div></div></div>'}
+var GRADE='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:16px;align-items:stretch">';
+
 /* Ficha individual: tudo de um mediador num só lugar */
 function htmlFichaMed(id){
   var m=(S.gd.pessoas||{})[id];if(!m)return '<div class="card vazio">Mediador não encontrado.</div>';
-  var ida=idade(m.aniversario),tc=tempoCasa(m.admissao),tm=turmasDe(m.id),an=andamento(tm),x=horDe(m);
-  var lin=function(r,v){return '<div style="display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line)"><span class="mut" style="font-size:13px">'+r+'</span><b style="font-weight:600;min-width:0;overflow-wrap:break-word">'+v+'</b></div>'};
-  var h='<button type="button" data-medf="" class="lk" style="margin:6px 0 12px">← Voltar</button>'
-   +'<div class="card" style="padding:20px;display:flex;gap:18px;align-items:center;flex-wrap:wrap"><span style="display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#0F6E7A,#1D6FA3);color:#fff;font:800 22px Manrope,sans-serif">'+esc(iniciais(m.nome))+'</span><div><h2 style="margin:0">'+esc(m.nome)+'</h2><div class="mut">Professor mediador'+(m.matricula?' · matrícula '+esc(m.matricula):'')+'</div><div style="margin-top:6px">'+chipsProj(m)+'</div></div></div>'
-   +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:16px;align-items:stretch">'
-   +(S.medEdit===m.id?'<div class="card" style="padding:16px 18px;border:2px solid var(--accent)"><h3 style="margin:0 0 8px;font-size:15px;min-height:30px;display:flex;align-items:center">Editar dados pessoais</h3>'+[['ed-matricula','Matrícula',m.matricula],['ed-email','E-mail',m.email],['ed-celular','Telefone (com DDD)',foneFmt(m.celular)==='—'?'':foneFmt(m.celular)],['ed-aniversario','Nascimento (dd/mm/aaaa)',m.aniversario],['ed-admissao','Admissão (dd/mm/aaaa)',m.admissao]].map(function(f){return '<label style="display:block;margin-bottom:8px"><span class="mut" style="font-size:12.5px">'+f[1]+'</span><input id="'+f[0]+'" value="'+esc(f[2]||'')+'" style="display:block;width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit"></label>'}).join('')+'<div style="display:flex;gap:8px;margin-top:6px"><button type="button" data-medsalvar="'+esc(m.id)+'" class="lk" style="background:var(--accent);color:#fff;border-color:transparent">Salvar</button><button type="button" data-mededit="" class="lk">Cancelar</button></div></div>'
-   :'<div class="card" style="padding:16px 18px;overflow-wrap:anywhere"><div style="display:flex;align-items:center;justify-content:space-between;min-height:30px;margin-bottom:8px"><h3 style="margin:0;font-size:15px">Dados pessoais</h3><button type="button" data-mededit="'+esc(m.id)+'" class="lk">✎ Editar</button></div>'+lin('Matrícula',esc(m.matricula||'—'))+'<div style="padding:8px 0;border-bottom:1px solid var(--line)"><span class="mut" style="font-size:13px;display:block;margin-bottom:3px">E-mail</span>'+(m.email?'<a href="mailto:'+esc(m.email)+'" style="font-weight:600;font-size:13px;white-space:nowrap;display:block;overflow:hidden;text-overflow:ellipsis" title="'+esc(m.email)+'">'+esc(m.email)+'</a>':'<b>—</b>')+'</div>'+lin('Telefone',esc(foneFmt(m.celular)))+lin('Nascimento',esc(m.aniversario||'—'))+lin('Admissão',esc(m.admissao||'—'))+'</div>')
-   +'<div class="card" style="padding:16px 18px"><h3 style="margin:0 0 8px;font-size:15px;min-height:30px;display:flex;align-items:center">Jornada de trabalho · '+esc(S.ano)+'</h3>'+(x?lin('Modalidade',esc(x.modalidade||'—'))+lin('Carga exigida',x.carga?esc(x.carga)+'h':'—')+lin('Na Unicesumar',hmH(totSemana(x)))+DIAS_H.map(function(d){var v=(x.dias||{})[d[0]]||{},t=v.periodos?Object.keys(v.periodos).filter(function(k){return v.periodos[k]}).join(', '):(v.entrada?esc(v.entrada)+'–'+esc(v.saida||''):'—');return lin(d[1],t||'—')}).join(''):'<p class="mut">Ainda não informou. <button type="button" data-tab="pessoas" class="lk">Enviar link</button></p>')+'</div>'
-   +'<div class="card" style="padding:16px 18px"><h3 style="margin:0 0 8px;font-size:15px;min-height:30px;display:flex;align-items:center">Alocações · '+esc(S.mod)+'</h3>'+(tm.length?tm.map(function(t){return '<div style="padding:7px 0;border-bottom:1px solid var(--line)"><b>'+esc(t.nome)+'</b><br><small class="mut">'+t.ordem+'ª disciplina · '+esc(t.hora)+(Object.keys(t.cursos).join('')?' · '+esc(Object.keys(t.cursos).join(', ')):'')+' · Prof. '+esc(Object.keys(t.prof).join(', ')||'—')+'</small></div>'}).join(''):'<p class="mut">Sem turma neste módulo.</p>')
+  var tm=turmasDe(m.id),an=andamento(tm);
+  return cabFicha(m,'Professor mediador'+(m.matricula?' · matrícula '+esc(m.matricula):''),'data-medf=""')+GRADE+cardDados(m)+cardJornada(m)
+   +'<div class="card" style="padding:16px 18px">'+cardT('Alocações · '+esc(S.mod))+(tm.length?tm.map(function(t){return '<div style="padding:7px 0;border-bottom:1px solid var(--line)"><b>'+esc(t.nome)+'</b><br><small class="mut">'+t.ordem+'ª disciplina · '+esc(t.hora)+(Object.keys(t.cursos).join('')?' · '+esc(Object.keys(t.cursos).join(', ')):'')+' · Prof. '+esc(Object.keys(t.prof).join(', ')||'—')+'</small></div>'}).join(''):'<p class="mut">Sem turma neste módulo.</p>')
    +'<div style="margin-top:8px">Atividades vencidas: <b>'+an.dev+'</b> · feitas: <b>'+an.ok+'</b>'+(an.pend?' · <span class="pill bad">'+an.pend+' pendentes</span>':'')+'</div></div>'
-   +'<div class="card" style="padding:16px 18px"><h3 style="margin:0 0 8px;font-size:15px;min-height:30px;display:flex;align-items:center">Projetos</h3>'+chipsProj(m)+'<p class="mut" style="font-size:12.5px">Para alterar, use a aba Projetos.</p></div>'
-   +'</div>';
-  return h;
+   +cardProjetos(m)+'</div>';
 }
 function salvarDadosMed(mid){var p=(S.gd.pessoas||{})[mid];if(!p)return;var v=function(i){var e=document.getElementById(i);return e?e.value.trim():''};
   var dt=/^\d{2}\/\d{2}\/\d{4}$/,an=v('ed-aniversario'),ad=v('ed-admissao');
@@ -803,7 +803,7 @@ function htmlEscolha(){
 }
 function render(){
   TABS=S.area==='prof'?TABS_PROF:TABS_MED;
-  if(S.area==='prof'&&!/^p(vis|lista|carga|ent|hor)$/.test(S.tab))S.tab='pvis';if(S.area==='med'&&!/^(geral|pessoas|aloc|proj)$/.test(S.tab))S.tab='geral';
+  if(S.area==='prof'&&!/^p(vis|lista|carga|ent|proj)$/.test(S.tab))S.tab='pvis';if(S.area==='med'&&!/^(geral|pessoas|aloc|proj)$/.test(S.tab))S.tab='geral';
   $('#tabs').hidden=!S.area;$('.per-claro').hidden=!S.area;$('#f-med').parentNode.hidden=S.area!=='med';
   $('#f-mod').parentNode.hidden=S.area==='prof'&&S.tab!=='pent';
   $('#tabs').innerHTML=(S.area?'<button type="button" data-area="" title="Voltar à escolha">← Voltar</button>':'')+TABS.map(function(t){return '<button type="button" data-tab="'+t[0]+'" aria-pressed="'+(S.tab===t[0])+'">'+t[1]+'</button>'}).join('');
@@ -814,11 +814,11 @@ function render(){
   if(!S.carregado)return;
   if(!S.area){$('#view').innerHTML=htmlEscolha();return}
   setTimeout(function(){if(document.getElementById('oc-aulas'))aulasForm()},0);
-  var TIT={pvis:'Visão geral',plista:S.ficha?'Ficha do professor':'Professores',pcarga:'Carga por módulo',pent:'Entregas · '+S.mod,phor:'Horários'};
+  var TIT={pvis:'Painel',plista:S.ficha?'Ficha do professor':'Pessoas e jornada',pcarga:'Alocações e carga',pent:'Entregas',pproj:'Projetos'};
   var fm=document.querySelector('label[for="f-mod"]');if(fm)fm.style.display=(S.area!=='prof'&&(S.tab==='pessoas'||S.tab==='proj'))?'none':'';
   var barra=S.area==='prof'?'<div id="rel-cab"><h1>Gestão Docente · '+esc(TIT[S.tab]||'')+'</h1><p>Professores formadores e regentes · emitido em '+br(hoje())+'</p></div><div class="acoes-prof" style="display:flex;justify-content:flex-end;gap:10px;margin-bottom:10px"><button class="btn-redondo" type="button" data-oc="novo" aria-label="Incluir disciplina de outra coordenação" title="Incluir disciplina de outra coordenação"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button class="btn-redondo" type="button" data-imprimir="1" aria-label="Gerar relatório em PDF" title="Gerar relatório em PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5"/><path d="M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M7 14h10v7H7z"/></svg></button></div>'+((S.editCoord&&!S.ficha)?htmlFormCoord(''):''):'';
   if(S.area==='med'&&S.medFicha){$('#view').innerHTML=htmlFichaMed(S.medFicha);return}
-  $('#view').innerHTML=barra+{geral:htmlPainel,pessoas:htmlPessoas,aloc:htmlAloc,proj:htmlProjetos,plan:htmlPlan,sem:htmlSem,comp:htmlComp,equipe:htmlEquipe,hor:htmlHor,pvis:htmlPVis,plista:htmlPLista,pcarga:htmlPCarga,pent:htmlPEnt,phor:htmlHor}[S.tab]();
+  $('#view').innerHTML=barra+{geral:htmlPainel,pessoas:htmlPessoas,aloc:htmlAloc,proj:htmlProjetos,plan:htmlPlan,sem:htmlSem,comp:htmlComp,equipe:htmlEquipe,hor:htmlHor,pvis:htmlPVis,plista:htmlPLista,pcarga:htmlPCarga,pent:htmlPEnt,pproj:htmlProjetos}[S.tab]();
 }
 document.addEventListener('click',function(ev){
   var b=ev.target.closest('button');if(!b)return;
