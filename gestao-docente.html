@@ -1404,7 +1404,7 @@ function htmlPainel(base){
       var kg=p.id+'|'+did,nAt=atrPorGrupo[kg]||0;
       var cobTxt=avisoPorGrupo[kg]?'<div class="pm env-ok">Cobrança enviada em '+esc(fmtIso(avisoPorGrupo[kg]))+'</div>':'';
       var acoesBtn=(adm&&P[p.id])?'<button type="button" class="btn-acoes" data-act="menu-aloc" data-prof="'+esc(p.id)+'" data-disc="'+esc(did)+'">Ações</button>':'';
-      return '<tr><th scope="row" class="col-prof"><div class="pn">'+esc(p.nome)+'</div><div class="pm">'+esc(PAPEL_CURTO[p.papel]||'')+(p.externo?' · externo':'')+'</div>'+(((S.data.alocacoes[p.id+'__'+did]||{}).tipo==='estendida')?'<div class="pm">Disciplina estendida</div>':'')+envTxt+cobTxt+acoesBtn+'</th>'+tds+'<td class="col-x">'+((adm&&P[p.id])?'<button type="button" class="x-aloc" data-act="cancelar-aloc" data-prof="'+esc(p.id)+'" data-disc="'+esc(did)+'" title="Excluir esta alocação" aria-label="Excluir esta alocação">×</button>':'')+'</td></tr>';
+      return '<tr><th scope="row" class="col-prof"><div class="pn"><a href="#" data-act="resumo-pessoa" data-id="'+esc(p.id)+'" style="color:inherit" title="Resumo do docente">'+esc(p.nome)+'</a></div><div class="pm">'+esc(PAPEL_CURTO[p.papel]||'')+(p.externo?' · externo':'')+'</div>'+(((S.data.alocacoes[p.id+'__'+did]||{}).tipo==='estendida')?'<div class="pm">Disciplina estendida</div>':'')+envTxt+cobTxt+acoesBtn+'</th>'+tds+'<td class="col-x">'+((adm&&P[p.id])?'<button type="button" class="x-aloc" data-act="cancelar-aloc" data-prof="'+esc(p.id)+'" data-disc="'+esc(did)+'" title="Excluir esta alocação" aria-label="Excluir esta alocação">×</button>':'')+'</td></tr>';
     }).join('');
     return head+corpo;
   }).join('');
@@ -1417,6 +1417,37 @@ function htmlPainel(base){
 }
 
 
+
+/* ---------- resumo do docente (somente leitura) ---------- */
+function abrirResumo(pid){
+  var p=S.data.pessoas[pid];if(!p)return;
+  var D=S.data.disciplinas,C=S.data.cursos,A=S.data.alocacoes;
+  var ehMed=p.papel==='mediador';
+  var rows=baseRows().filter(function(r){return ehMed?(r.meds||[]).some(function(m){return m.id===pid}):r.e.professorId===pid});
+  var o={tot:0,ent:0,at:0,okAt:0,av:0};rows.forEach(function(r){var st=r.a.status;o.tot++;if(st==='concluida'||st==='concluida_atraso')o.ent++;if(st==='concluida_atraso')o.okAt++;if(st==='atrasada')o.at++;if(st==='a_vencer')o.av++});
+  var alocs=Object.keys(A).map(function(k){return Object.assign({_k:k},A[k])}).filter(function(a){
+    if(ehMed)return medsAloc(a.professorId,a.disciplinaId).some(function(m){return m.id===pid});
+    return a.professorId===pid}).filter(function(a){return D[a.disciplinaId]});
+  alocs.sort(function(a,b){var da=D[a.disciplinaId],db=D[b.disciplinaId];return natural(da.modulo||'',db.modulo||'')||natural(da.nome,db.nome)});
+  var lin=function(r,v){return '<div style="display:flex;gap:12px;padding:7px 0;border-bottom:1px solid var(--line,#e5e9ee)"><span class="muted" style="width:120px;flex:none">'+r+'</span><span style="min-width:0;word-break:break-word">'+(v||'<span class="muted">—</span>')+'</span></div>'};
+  var kpi=function(n,t,cls){return '<div style="flex:1;min-width:0;text-align:center;background:#F6F8FA;border-radius:12px;padding:10px 6px"><div style="font-size:20px;font-weight:800;color:'+(cls?'#B42318':'inherit')+'">'+n+'</div><div class="muted" style="font-size:11.5px">'+t+'</div></div>'};
+  var sc=ehMed?scoreMediador(pid):scoreProf(pid);
+  var ndt=function(x){return x?String(x).slice(0,10).split('-').reverse().join('/'):''};
+  var tab=alocs.map(function(a){var d=D[a.disciplinaId],c=C[d.cursoId]||{};
+    var prof=ehMed?(S.data.pessoas[a.professorId]||{}).nome:'';
+    var meds=ehMed?'':medsAloc(a.professorId,a.disciplinaId).map(function(m){return m.nome.split(' ').slice(0,2).join(' ')}).join(', ');
+    var at=rows.filter(function(r){return r.e.disciplinaId===a.disciplinaId&&r.e.professorId===a.professorId&&r.a.status==='atrasada'}).length;
+    return '<tr><td>'+esc(d.nome)+(a.tipo==='estendida'?' <span class="muted">· estendida</span>':'')+'</td><td style="text-align:center">'+(d.modulo?'<span class="mbadge '+corMod(d.modulo)+'">'+esc(d.modulo)+'</span>':'—')+'</td><td>'+esc(c.sigla||c.nome||'')+'</td><td>'+esc(ehMed?(prof||''):(meds||'—'))+'</td><td style="text-align:center">'+(at?'<span class="carga-t bad">'+at+'</span>':'<span class="muted">0</span>')+'</td></tr>'}).join('');
+  abrir('<div class="dlg-in" style="max-width:820px"><h2 id="dlg-titulo" style="margin-bottom:2px">'+esc(p.nome)+'</h2><div class="muted" style="margin-bottom:12px">'+esc(PAPEL[p.papel]||p.papel||'')+(p.contrato?' · '+esc(p.contrato):'')+(p.externo?' · outra coordenação':'')+'</div>'
+    +'<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;margin-bottom:14px">'
+      +'<div>'+lin('Matrícula',esc(p.matricula||''))+lin('E-mail',p.email?'<a href="mailto:'+esc(p.email)+'">'+esc(p.email)+'</a>':'')+'</div>'
+      +'<div>'+lin('Celular',esc(p.celular?fmtCel(p.celular):''))+lin('Admissão',esc(ndt(p.admissao)))+'</div></div>'
+    +'<div style="display:flex;gap:10px;margin-bottom:16px">'+kpi(alocs.length,ehMed?'Alocações acompanhadas':'Disciplinas alocadas')+kpi(o.tot,'Entregas (volume)')+kpi(o.ent,'Entregues')+kpi(o.at,'Atrasadas',o.at?'txt-bad':'')+kpi(o.av,'Vencem em 7 dias')+kpi(sc?scoreTxt(sc.nota):'—','Score')+'</div>'
+    +'<h3 style="font-size:15px;margin:0 0 6px">'+(ehMed?'Alocações que acompanha':'Disciplinas alocadas')+'</h3>'
+    +(alocs.length?'<div class="tabela-wrap"><table class="lista" style="width:100%;min-width:0;table-layout:fixed"><colgroup><col style="width:33%"><col style="width:17%"><col style="width:18%"><col style="width:20%"><col style="width:12%"></colgroup><thead><tr><th>Disciplina</th><th style="text-align:center">Módulo</th><th>Curso</th><th>'+(ehMed?'Professor':'Mediação')+'</th><th style="text-align:center">Atrasos</th></tr></thead><tbody>'+tab+'</tbody></table></div>':'<p class="muted">Nenhuma alocação.</p>')
+    +'<p class="muted" style="font-size:12px;margin-top:10px">Para editar o cadastro, use a <a href="gestao-equipe.html">Gestão Docente</a>.</p>'
+    +rodape({somenteLeitura:true})+'</div>');
+}
 /* ---------- Central de decisões: quem precisa de ação agora ---------- */
 function htmlDecisoes(base){
   if(S.f.status||S.f.q)return '';
@@ -1641,7 +1672,7 @@ function htmlCadastros(){
   }
 
   if(S.sub==='professores'){
-    var LKD=function(p){return '<a href="gestao-equipe.html#'+(p.papel==='mediador'?'med':'prof')+'" title="Cadastro e dados pessoais ficam na Gestão Docente" style="font-weight:700;color:inherit">'+esc(p.nome)+'</a>'};
+    var LKD=function(p){return '<a href="#" data-act="resumo-pessoa" data-id="'+esc(p.id)+'" title="Resumo do docente" style="font-weight:700;color:inherit">'+esc(p.nome)+'</a>'};
     var aviso='<div class="linha-topo" style="background:#EEF6F7;border:1px solid #CFE6E9;border-radius:12px;padding:10px 14px;margin-bottom:12px"><span>Desempenho medido pelas <b>entregas</b>: volume de demanda, entregues, atrasos e score. Cadastro e dados pessoais ficam na <a href="gestao-equipe.html" style="font-weight:700">Gestão Docente</a>.</span></div>';
     var rowsD=baseRows();
     var est=function(fil){var o={tot:0,ok:0,okAt:0,at:0,av:0,pend:0,dv:0,dias:0};rowsD.forEach(function(r){if(!fil(r))return;var st=r.a.status;o.tot++;
@@ -5193,6 +5224,7 @@ document.addEventListener('click',function(ev){
     case 'alt-med':abrirMedAloc(el.getAttribute('data-prof'),el.getAttribute('data-disc'));break;
     case 'atraso-enviar':enviarAvisos();break;
     case 'compacto':S.compacto=!S.compacto;render();break;
+    case 'resumo-pessoa':if(ev&&ev.preventDefault)ev.preventDefault();abrirResumo(el.getAttribute('data-id'));break;
     case 'dec-ver':S.f.q=el.getAttribute('data-nome')||'';var fq=$('#ff-q');if(fq)fq.value=S.f.q;render();window.scrollTo(0,0);break;
     case 'kpi':var sitK=el.getAttribute('data-sit');S.f.status=(!sitK||S.f.status===sitK)?'':sitK;render();break;
     case 'aviso-urg':S.f.status=el.getAttribute('data-sit')||'';render();break;
