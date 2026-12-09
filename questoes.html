@@ -329,19 +329,23 @@ function avaliarIA(){
  var txt=$('txt').value.trim(),st=$('avStatus'),b=$('btnAvaliar');
  if(txt.length<40){st.textContent='Cole o enunciado completo da questão antes de avaliar.';st.style.color='#B42318';return}
  if(!window.GFI||!GFI.api){st.textContent='Sem conexão com o servidor. Recarregue a página.';st.style.color='#B42318';return}
+ var alts=(txt.match(/(^|\n)\s*\(?[A-E]\)?[\s.)]/g)||[]).length;
+ if(S.tipo!=='Objetiva'&&alts>=4){st.innerHTML='Esta questão tem alternativas (A, B, C…), então é uma <b>atividade objetiva</b>. Selecione “Atividade objetiva” no passo 3 e clique em Avaliar de novo.';st.style.color='#8F5400';return}
  var BASE=S.curso==='curso-recursos-humanos'&&window.ENADE_RH?ENADE_RH:(S.curso==='PGER'&&window.ENADE_PG?ENADE_PG:ENADE);
  var fonte=S.curso==='curso-institucionais'?ENADE.fg:BASE.ce.concat(BASE.fg);
  var temas=fonte.filter(function(x){return x.d.some(function(n){return norm(n)===norm(S.disc)})}).map(function(x){return x.t});
  var marc=Object.keys(S.temas).filter(function(t){return S.temas[t]});
  var C=CRIT[S.tipo];
+ var TX=S.curso==='curso-recursos-humanos'?window.ENADE_RH_TXT:(S.curso==='PGER'?window.ENADE_PG_TXT:window.ENADE_TXT);
+ var refs=[];fonte.filter(function(x){return x.d.some(function(n){return norm(n)===norm(S.disc)})&&(!marc.length||marc.indexOf(x.t)>=0)}).forEach(function(x){x.r.forEach(function(r){var t=(TX||{})[r.e+' '+r.q];if(t&&refs.length<2&&((S.tipo==='Discursiva')===(r.q.charAt(0)==='D')))refs.push('ENADE '+r.e+' '+r.q+':\n'+t.slice(0,1800))})});
  var prompt='Você é avaliador de questões de prova de cursos de graduação EAD, com base no padrão do ENADE (INEP).\n'
   +'Curso: '+(CURSOS[S.curso]||S.curso)+'. Disciplina: '+S.disc+'. Tipo de questão: '+(S.tipo==='MAPA'?'MAPA (atividade aplicada)':'Atividade '+S.tipo.toLowerCase())+'.\n'
   +'Temas do ENADE indicados para a disciplina: '+(temas.length?temas.join('; '):'nenhum tema indicado')+'.\n'
   +(marc.length?'O professor indicou que a questão aborda: '+marc.join('; ')+'.\n':'')
   +'\nCritérios (nota de 0 a 10 em cada um):\n'+C.map(function(c,i){return (i+1)+'. '+c[0]+' (peso '+c[2]+(c[3]?', eliminatório':'')+'): '+c[1]}).join('\n')
-  +'\n\nQUESTÃO (entre as marcas <<< e >>>):\n<<<\n'+txt+'\n>>>\n\n'
-  +'Avalie com rigor e imparcialidade. Se a questão não tiver relação com nenhum tema indicado, dê nota baixa no alinhamento. Se for objetiva, confira se há um único gabarito defensável.\n'
-  +'Responda somente com JSON válido, em português, neste formato: {"notas":[{"criterio":1,"nota":7,"justificativa":"uma frase"}],"tema":"tema do ENADE mais próximo ou nenhum","pontos_fortes":["..."],"ajustes":["sugestão objetiva"],"versao_sugerida":"reescrita curta do trecho a ajustar, se necessário"}';
+  +(refs.length?'\n\nQUESTÕES OFICIAIS DO ENADE DE REFERÊNCIA (padrão de qualidade máxima; uma questão no mesmo nível delas merece nota 9 ou 10 nos critérios que se aplicam):\n'+refs.join('\n\n'):'')+'\n\nQUESTÃO (entre as marcas <<< e >>>):\n<<<\n'+txt+'\n>>>\n\n'
+  +'Regras de calibração: o padrão das questões do ENADE (INEP) é a referência máxima de qualidade; uma questão oficial do ENADE ou equivalente a ela deve receber notas altas (9 a 10). Um texto-base conceitual com fonte citada é válido como contexto, como no ENADE. Avalie a questão pelo tipo informado; se ela claramente for de outro tipo (por exemplo, objetiva com alternativas avaliada como MAPA), informe em tipo_detectado e avalie os critérios que se aplicam sem penalizar o que é próprio do outro tipo. Ignore marcas de formatação como ✓ ou números de página. Avalie com rigor e imparcialidade. Se a questão não tiver relação com nenhum tema indicado, dê nota baixa no alinhamento. Se for objetiva, confira se há um único gabarito defensável.\n'
+  +'Responda somente com JSON válido, em português, neste formato: {"notas":[{"criterio":1,"nota":7,"justificativa":"uma frase"}],"tipo_detectado":"MAPA, Objetiva ou Discursiva","tema":"tema do ENADE mais próximo ou nenhum","pontos_fortes":["..."],"ajustes":["sugestão objetiva"],"versao_sugerida":"reescrita curta do trecho a ajustar, se necessário"}';
  b.disabled=true;b.style.opacity=.6;st.style.color='#6B7A90';st.textContent='Avaliando… isso leva de 20 a 60 segundos.';
  GFI.api('ia',{prompt:prompt,max:3000}).then(extrairJSON).then(function(r){
   (r.notas||[]).forEach(function(n){var i=Number(n.criterio)-1;if(i>=0&&i<C.length){S.notas[S.tipo+i]=Math.max(0,Math.min(10,Math.round(Number(n.nota))));S.just[S.tipo+i]=n.justificativa||''}});
@@ -352,7 +356,7 @@ function avaliarIA(){
 function htmlParecer(){var r=S.parecer;if(!r)return '';
  var li=function(a){return (a||[]).filter(Boolean).map(function(x){return '<li>'+esc(x)+'</li>'}).join('')};
  return '<div style="margin-top:16px;border:1px solid #E4E8EE;border-radius:14px;padding:16px 18px;background:#FAFBFC">'
-  +'<b style="font-size:14px">Parecer da avaliação</b>'
+  +((r.tipo_detectado&&norm(r.tipo_detectado).indexOf(norm(S.tipo))<0)?'<div style="background:#FFF6E5;border:1px solid #F0C987;color:#7A4B00;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:13px"><b>Atenção:</b> a questão parece ser do tipo <b>'+esc(r.tipo_detectado)+'</b>, mas foi avaliada como <b>'+esc(S.tipo)+'</b>. Escolha o tipo certo e avalie de novo.</div>':'')+'<b style="font-size:14px">Parecer da avaliação</b>'
   +(r.tema?'<p style="margin:8px 0 0;font-size:13px"><b>Tema do ENADE identificado:</b> '+esc(r.tema)+'</p>':'')
   +(r.pontos_fortes&&r.pontos_fortes.length?'<p style="margin:10px 0 4px;font-size:13px;font-weight:700;color:#146C45">Pontos fortes</p><ul style="margin:0;padding-left:20px;font-size:13px">'+li(r.pontos_fortes)+'</ul>':'')
   +(r.ajustes&&r.ajustes.length?'<p style="margin:10px 0 4px;font-size:13px;font-weight:700;color:#8F5400">Ajustes sugeridos</p><ul style="margin:0;padding-left:20px;font-size:13px">'+li(r.ajustes)+'</ul>':'')
