@@ -372,6 +372,10 @@ function htmlGeral(){
    +kpi('Atividades vencidas pendentes',a.pend,a.pend?'var(--bad)':'var(--ok)')+'</div>';
   if(sa>=1&&sa<=10)h+='<div class="card marcos"><b>Semana '+sa+' ('+br(isoAdd(i,7*(sa-1)))+' a '+br(isoAdd(i,7*(sa-1)+4))+')</b><ul>'+MARCOS[sa].map(function(m){return '<li>'+esc(m)+'</li>'}).join('')+'</ul></div>';
   else if(sa<1&&i)h+='<div class="card marcos"><b>Antes do início ('+br(i)+')</b><ul><li>Concluir o Planejamento do módulo até '+br(prazoPlan())+' (sexta anterior).</li><li>Comunicação inicial: apresentação do mediador, boas-vindas e início da disciplina.</li></ul></div>';
+  function fone(v){v=String(v||'').replace(/\D/g,'');if(!v)return '—';if(v.length>=10)return '('+v.slice(0,2)+') '+v.slice(2,-4)+'-'+v.slice(-4);return v}
+  h+='<div class="sec-h"><div><h2>Dados dos mediadores</h2><p class="mut">Matrícula, contato e admissão (fonte: TOTVS Meu RH).</p></div></div>'
+   +'<div class="tw" style="margin-bottom:18px"><table><thead><tr><th style="text-align:left">Mediador</th><th>Matrícula</th><th style="text-align:left">E-mail</th><th>Telefone</th><th>Admissão</th></tr></thead><tbody>'
+   +meds.slice().sort(function(x,y){return x.nome.localeCompare(y.nome,'pt-BR')}).map(function(m){return '<tr><td style="text-align:left"><b>'+esc(m.nome)+'</b></td><td style="text-align:center">'+esc(m.matricula||'—')+'</td><td style="text-align:left">'+(m.email?'<a href="mailto:'+esc(m.email)+'">'+esc(m.email)+'</a>':'—')+'</td><td style="text-align:center">'+esc(fone(m.celular))+'</td><td style="text-align:center">'+esc(m.admissao||'—')+'</td></tr>'}).join('')+'</tbody></table></div>';
   h+='<div class="sec-h"><div><h2>Andamento por mediador</h2><p class="mut">Atividades com prazo vencido no '+esc(S.mod)+' (planejamento e semanas já encerradas).</p></div></div>';
   h+='<div class="tw"><table><thead><tr><th style="text-align:left">Mediador</th><th>Turmas</th><th>Vencidas</th><th>Feitas</th><th>Situação</th></tr></thead><tbody>';
   var todas=turmas.call(null);
