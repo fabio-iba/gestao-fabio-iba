@@ -617,10 +617,10 @@ tr.dist-row[hidden]{display:none}
 .lt-mod[hidden]{display:none!important}
 .lt-h{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px;font-size:13.5px}.lt-h .grow{flex:1}.lt-h b{font-size:15px}
 .lt-st{background:#DDF1F1;color:#0B4F5C;font-weight:700;border-radius:999px;padding:3px 10px;font-size:12.5px}.lt-per{color:var(--muted,#62626F)}
-.mo-g{display:grid;grid-template-columns:150px 110px repeat(10,minmax(54px,1fr));grid-template-rows:auto 56px 56px 50px;gap:6px;overflow-x:auto}
+.mo-g{display:grid;grid-template-columns:150px 110px repeat(10,minmax(54px,1fr));grid-template-rows:auto minmax(56px,auto) minmax(56px,auto) 50px;gap:6px;overflow-x:auto}
 .mo-sh{background:#B8E6FA;color:#0B1F4D;border-radius:6px;text-align:center;padding:6px 2px;display:flex;flex-direction:column}.mo-sh b{font-size:15px}.mo-sh small{font-size:10.5px;opacity:.8;white-space:nowrap}
 .mo-sh.at{background:#0F6E7A;color:#fff;box-shadow:0 4px 12px -4px rgba(15,110,122,.6)}.mo-sh.ok,.mo-c.ok{opacity:.45}
-.mo-c{display:grid;place-items:center;border-radius:8px}.mo-c.at{background:#E6F4F4}
+.mo-c{display:grid;place-items:center;border-radius:8px;min-width:0}.mo-dl{display:flex;flex-direction:column;gap:3px;width:100%;padding:4px 0}.mo-dl span{display:block;font-size:10.5px;line-height:1.2;background:#E3ECF7;color:#243B5A;border-radius:6px;padding:3px 5px;text-align:center;overflow-wrap:anywhere}.mo-c.at{background:#E6F4F4}
 .mo-av{grid-row:span 2;background:#0B1F4D;color:#fff;border-radius:10px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:8px;gap:6px}.mo-av b{font-size:14px;line-height:1.2}.mo-av small{font-size:11px;opacity:.9}
 .mo-d{border-radius:8px;display:grid;place-items:center;text-align:center;font-weight:800;font-size:12px;color:#fff;padding:4px}.mo-d.d1{background:#C9C9C9}.mo-d.d2{background:#8A8A8A}
 .mo-pv{grid-column:span 2;background:#7A3DB8;color:#fff;border-radius:10px;display:grid;place-items:center;text-align:center;font-weight:800;font-size:12.5px;padding:6px}
@@ -660,7 +660,6 @@ tr.dist-row[hidden]{display:none}
 
   <section class="avisos-urg" id="avisosUrg" aria-label="Avisos e prazos urgentes" hidden style="display:none"></section>
 
-  <section class="lt-mod" id="linhaMod" hidden></section>
   <section class="dashboard" id="kpis" aria-label="Resumo das entregas" hidden></section>
 
   <section class="filtrobox" id="filtrobox" aria-label="Filtros" hidden>
@@ -676,6 +675,7 @@ tr.dist-row[hidden]{display:none}
   </section>
 
   <main id="conteudo"></main>
+  <section class="lt-mod" id="linhaMod" hidden style="margin-top:22px"></section>
 </div>
 
 <dialog id="dlg" aria-labelledby="dlg-titulo"></dialog>
@@ -1185,10 +1185,14 @@ function htmlLinhaMod(){
   var dias=function(a,b){return Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5)};
   var n=Math.floor(dias(cur.ini,h)/7)+1,st=n<1?'Começa em '+fmtBR(cur.ini)+' ('+dias(h,cur.ini)+' dias)':'Semana '+n+' de 10';
   var ico='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M1.5 19h21"/><circle cx="12" cy="9" r="2"/><path d="M8.5 14c.6-1.7 1.9-2.5 3.5-2.5s2.9.8 3.5 2.5"/></svg>';
+  var D=S.data.disciplinas,A=S.data.alocacoes,comAloc={};Object.keys(A).forEach(function(k){comAloc[A[k].disciplinaId]=1});
+  var lista=function(ord){var vis={};return Object.keys(D).map(function(k){return Object.assign({_id:k},D[k])}).filter(function(d){return d.modulo===cur.m&&String(d.ordem)===String(ord)&&comAloc[d._id]&&!semAoVivo(d)}).filter(function(d){var c=chaveDisc(d.nome||'');if(vis[c])return false;vis[c]=1;return true}).sort(function(a,b){return natural(a.nome,b.nome)})};
+  var L1=lista(1),L2=lista(2);
+  var cel=function(L,rot){return L.length?'<div class="mo-dl" title="'+rot+' · aula ao vivo">'+L.map(function(d){return '<span>'+esc(d.nome)+'</span>'}).join('')+'</div>':'<span class="mo-i" title="'+rot+' · aula ao vivo">'+ico+'</span>'};
   var cab='',l1='',l2='',l3='';for(var s=1;s<=10;s++){var si=isoAdd(cur.ini,(s-1)*7),sf=isoAdd(si,s>8?5:4),c=(n===s?' at':'')+(n>s?' ok':'');
     cab+='<div class="mo-sh'+c+'"><b>S'+s+'</b><small>'+fmtBR(si).slice(0,5)+' a '+fmtBR(sf).slice(0,5)+'</small></div>';
-    l1+='<div class="mo-c'+c+'">'+(s<=8&&s%2?'<span class="mo-i" title="Disciplina 01 · aula ao vivo">'+ico+'</span>':'')+'</div>';
-    l2+='<div class="mo-c'+c+'">'+(s<=8&&!(s%2)?'<span class="mo-i" title="Disciplina 02 · aula ao vivo">'+ico+'</span>':'')+'</div>';
+    l1+='<div class="mo-c'+c+'">'+(s<=8&&s%2?cel(L1,'Disciplina 01'):'')+'</div>';
+    l2+='<div class="mo-c'+c+'">'+(s<=8&&!(s%2)?cel(L2,'Disciplina 02'):'')+'</div>';
     l3+='<div class="mo-c'+c+'">'+(s>8?'<span class="mo-p" title="Provas presenciais"></span>':'')+'</div>'}
   return '<div class="lt-h"><b>'+esc(cur.m)+'</b><span class="lt-st">'+st+'</span><span class="lt-per">'+fmtBR(cur.ini)+' a '+fmtBR(cur.fim)+'</span></div>'
    +'<div class="mo-g"><div class="mo-lab0"></div><div class="mo-lab0"></div>'+cab
