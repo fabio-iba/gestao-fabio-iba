@@ -455,17 +455,27 @@ a.card:hover{transform:translateY(-2px);box-shadow:0 16px 32px -20px rgba(15,23,
   function br(s){var p=String(s||'').split('-');return p.length===3?p[2]+'/'+p[1]:'—'}
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
   function m(l){var o={};(l||[]).forEach(function(x){o[x.id]=Object.assign({id:x.id},x.data||{})});return o}
-  function pintar(){var s=document.getElementById('resumo');s.innerHTML=(window.__calKpi||'')+(window.__entKpi||'');s.hidden=false}
+  function pintar(){var s=document.getElementById('resumo');s.innerHTML=(window.__entKpi||'');s.hidden=false}
   // entregas dos professores: pendentes desta semana e atrasadas
-  GFI.api('listMany',{app:'gd',cols:['entregas','pessoas']}).then(function(r){
-    var E=m(r.entregas),P=m(r.pessoas),dw=(d.getDay()+6)%7,fim=new Date(d.getTime()+(6-dw)*864e5),dom=fim.getFullYear()+'-'+pad(fim.getMonth()+1)+'-'+pad(fim.getDate());
-    var pend=Object.keys(E).map(function(k){return E[k]}).filter(function(e){return e.prazo&&!e.entregueEm});
-    var sem=pend.filter(function(e){return e.prazo>=hj&&e.prazo<=dom}),atr=pend.filter(function(e){return e.prazo<hj});
-    var profs=function(l){var o={};l.forEach(function(e){o[(P[e.professorId]||{}).nome||'']=1});return Object.keys(o).filter(Boolean).map(function(n){return n.split(' ')[0]})};
-    var b=sem.length?sem.length+(sem.length===1?' pendente':' pendentes'):'Nenhuma';
-    var sp=(atr.length?atr.length+' atrasada'+(atr.length>1?'s':'')+' · ':'')+(sem.length?'até '+br(dom)+': '+profs(sem).slice(0,3).join(', ')+(profs(sem).length>3?' +'+(profs(sem).length-3):''):(function(){var f=pend.filter(function(e){return e.prazo>dom}).sort(function(a,b){return a.prazo.localeCompare(b.prazo)});if(!f.length)return 'nada pendente';var n=f.filter(function(e){return e.prazo===f[0].prazo}).length;return 'próxima: '+br(f[0].prazo)+' ('+n+' entrega'+(n>1?'s':'')+')'})());
-    var ic='<i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M9 14l2 2 4-4"/></svg></i>';
-    window.__entKpi='<a class="kpi k1'+(atr.length||sem.length?' alerta':'')+'" href="gestao-docente.html" title="'+esc(sem.concat(atr).map(function(e){return br(e.prazo)+' '+e.atividade+' – '+((P[e.professorId]||{}).nome||'')}).join(' · '))+'">'+ic+'<div><small>Entregas da semana</small><b>'+b+'</b><span>'+sp+'</span></div></a>';
+  GFI.api('listMany',{app:'gd',cols:['entregas','pessoas','disciplinas','alocacoes','gradeEntregas']}).then(function(r){
+    var E=m(r.entregas),P=m(r.pessoas),D=m(r.disciplinas),A=m(r.alocacoes),G=m(r.gradeEntregas);
+    var add=function(iso,n){var x=new Date(iso+'T12:00:00');x.setDate(x.getDate()+n);return x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate())};
+    var lim=add(hj,7),pend=Object.keys(E).map(function(k){return E[k]}).filter(function(e){return e.prazo&&!e.entregueEm});
+    var atr=pend.filter(function(e){return e.prazo<hj}),ven=pend.filter(function(e){return e.prazo>=hj&&e.prazo<=lim});
+    var nomes=function(l){var o={};l.forEach(function(e){var n=(P[e.professorId]||{}).nome;if(n)o[n.split(' ')[0]]=1});return Object.keys(o)};
+    var resumo=function(l){var n=nomes(l);return n.length?n.slice(0,3).join(', ')+(n.length>3?' +'+(n.length-3):''):''};
+    // próximo módulo (ou o atual) e quantas disciplinas já têm professor
+    var mods=Object.keys(G).map(function(k){var g=G[k];return g&&g.inicio?{m:'Módulo '+String(k).replace(/\D/g,''),ini:String(g.inicio).slice(0,10)}:null}).filter(Boolean).sort(function(a,b){return a.ini<b.ini?-1:1});
+    var mod=mods.filter(function(x){return add(x.ini,70)>=hj})[0];
+    var com={};Object.keys(A).forEach(function(k){if(A[k].disciplinaId)com[A[k].disciplinaId]=1});
+    var dm=mod?Object.keys(D).filter(function(k){return D[k].modulo===mod.m}):[],ok=dm.filter(function(k){return com[k]}).length,falta=dm.length-ok;
+    var dias=mod?Math.round((new Date(mod.ini+'T12:00:00')-new Date(hj+'T12:00:00'))/864e5):0;
+    var ico=function(p){return '<i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg></i>'};
+    var k=function(cls,alerta,href,ic,tit,val,sub){return '<a class="kpi '+cls+(alerta?' alerta':'')+'" href="'+href+'">'+ic+'<div><small>'+tit+'</small><b>'+val+'</b><span>'+sub+'</span></div></a>'};
+    window.__entKpi=
+      k('k3',atr.length,'gestao-docente.html',ico('<circle cx="12" cy="12" r="9"/><path d="M12 7v5M12 16h.01"/>'),'Entregas atrasadas',atr.length||'Nenhuma',atr.length?nomes(atr).length+' '+(nomes(atr).length===1?'professor':'professores')+': '+esc(resumo(atr)):'equipe em dia')
+     +k('k5',ven.length,'gestao-docente.html',ico('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),'Vencem em 7 dias',ven.length||'Nenhuma',ven.length?esc(resumo(ven)):'sem cobranças nesta semana')
+     +(mod?k('k2',falta>0,'gestao-docente.html',ico('<path d="M3 9l9-4 9 4-9 4-9-4z"/><path d="M7 11v4.5c0 1.4 2.2 2.5 5 2.5s5-1.1 5-2.5V11"/>'),esc(mod.m)+(dias>0?' · em '+dias+' dias':' · em curso'),ok+' de '+dm.length,falta?falta+' '+(falta===1?'disciplina sem professor':'disciplinas sem professor'):'todas com professor'):'');
     pintar();
   }).catch(function(){});
   // calendário acadêmico: o que acontece hoje e o próximo evento
