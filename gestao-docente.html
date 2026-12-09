@@ -1059,7 +1059,7 @@ function desenharSubtabs(){
     disciplinas:Object.keys(S.data.disciplinas).length,
     professores:P.length
   };
-  var subs=[['cursos','Cursos'],['disciplinas','Matrizes'],['professores','Desempenho da equipe'],['entregas','Entregas'],['alocacao','Alocação'],['escolha','Escolha de disciplinas'],['dados','Dados']];
+  var subs=[['cursos','Cursos'],['disciplinas','Matrizes'],['professores','Desempenho da equipe'],['alocacao','Alocação'],['escolha','Escolha de disciplinas'],['dados','Dados']];
   var ICO={
     cursos:'<path d="M12 3 1 8l11 5 9-4.09V17h2V8L12 3zM5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82z"/>',
     disciplinas:'<path d="M4 4h16v2H4V4zm0 5h16v2H4V9zm0 5h10v2H4v-2zm0 5h10v2H4v-2z"/>',
@@ -1642,31 +1642,30 @@ function htmlCadastros(){
 
   if(S.sub==='professores'){
     var LKD=function(p){return '<a href="gestao-equipe.html#'+(p.papel==='mediador'?'med':'prof')+'" title="Cadastro e dados pessoais ficam na Gestão Docente" style="font-weight:700;color:inherit">'+esc(p.nome)+'</a>'};
-    var aviso='<div class="linha-topo" style="background:#EEF6F7;border:1px solid #CFE6E9;border-radius:12px;padding:10px 14px;margin-bottom:12px"><span>Aqui é só <b>produção docente</b> (posicionamento, entregas e score). <b>Cadastro, dados pessoais, jornada e carga horária</b> ficam na <a href="gestao-equipe.html" style="font-weight:700">Gestão Docente</a>, que é a fonte das pessoas deste painel.</span></div>';
+    var aviso='<div class="linha-topo" style="background:#EEF6F7;border:1px solid #CFE6E9;border-radius:12px;padding:10px 14px;margin-bottom:12px"><span>Desempenho medido pelas <b>entregas</b>: volume de demanda, entregues, atrasos e score. Cadastro e dados pessoais ficam na <a href="gestao-equipe.html" style="font-weight:700">Gestão Docente</a>.</span></div>';
+    var rowsD=baseRows();
+    var est=function(fil){var o={tot:0,ok:0,okAt:0,at:0,av:0,pend:0,dv:0,dias:0};rowsD.forEach(function(r){if(!fil(r))return;var st=r.a.status;o.tot++;
+      if(st==='concluida')o.ok++;else if(st==='concluida_atraso'){o.okAt++;o.dias+=r.a.atraso}else if(st==='atrasada'){o.at++;o.dias+=-(r.a.dias||0)}else if(st==='a_vencer')o.av++;else if(st==='divergente')o.dv++;else o.pend++});return o};
+    var num=function(n,cls){return n?'<span class="carga-t '+cls+'" style="min-width:34px;display:inline-block;text-align:center">'+n+'</span>':'<span class="muted">0</span>'};
+    var cel=function(o,sc){var ent=o.ok+o.okAt,nAt=o.okAt+o.at,md=nAt?Math.round(o.dias/nAt):0;
+      return '<td style="text-align:center">'+o.tot+'</td><td style="text-align:center">'+ent+(o.tot?' <span class="muted">('+Math.round(ent*100/o.tot)+'%)</span>':'')+'</td><td style="text-align:center">'+num(o.at,'bad')+'</td><td style="text-align:center">'+num(o.okAt,'warn')+'</td><td style="text-align:center">'+num(o.av,'warn')+'</td><td style="text-align:center">'+(md?md+' d':'<span class="muted">—</span>')+'</td><td style="text-align:center">'+(sc?'<span class="carga-t '+scoreCls(sc.nota)+'">'+scoreTxt(sc.nota)+'</span>':'<span class="muted">—</span>')+'</td>'};
+    var COLS=['Volume','Entregues','Atrasadas','Entregues com atraso','Vencem em 7 dias','Atraso médio','Score'];
     var P=todas.filter(function(p){
-      if(p.papel==='mediador')return false;
+      if(p.papel==='mediador'||p.externo)return false;
       var mm=medIdsDoProf(p.id);
       if(f.mediador==='__none__'){if(mm.length)return false}
       else if(f.mediador&&mm.indexOf(f.mediador)<0)return false;
       if(nq&&norm(p.nome).indexOf(nq)<0)return false;
       return true;
-    }).sort(function(a,b){return (a.externo?2:0)-(b.externo?2:0)||(a.papel==='regente'?1:0)-(b.papel==='regente'?1:0)||byNome(a,b)});
-    var M=todas.filter(function(p){return p.papel==='mediador'&&(!nq||norm(p.nome).indexOf(nq)>=0)}).sort(byNome);
+    }).map(function(p){return {p:p,o:est(function(r){return r.e.professorId===p.id})}})
+      .sort(function(a,b){return b.o.at-a.o.at||b.o.okAt-a.o.okAt||b.o.tot-a.o.tot||byNome(a.p,b.p)});
+    var M=todas.filter(function(p){return p.papel==='mediador'&&(!nq||norm(p.nome).indexOf(nq)>=0)})
+      .map(function(m){return {p:m,o:est(function(r){return (r.meds||[]).some(function(x){return x.id===m.id})})}})
+      .sort(function(a,b){return b.o.at-a.o.at||b.o.tot-a.o.tot||byNome(a.p,b.p)});
     return aviso+topo('<b>Professores</b> · '+P.length,redondos([redondo('rel-prof','Relatório dos professores em PDF',ICO_IMP),adm?redondo('escolha-disc','Enviar escolha de disciplinas','<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>'):'']))
-      +tabela(760,['Professor','Papel','Posicionamento','Score de entregas'],P.map(function(p,ip){var sepX=p.externo&&(ip===0||!P[ip-1].externo)?'<tr class="sep-ext"><td colspan="5">Professores de outra coordenação</td></tr>':'';
-        var sc=scoreProf(p.id),scTxt=sc?'<span class="carga-t '+scoreCls(sc.nota)+'" title="'+sc.n+' entregas avaliadas · '+sc.atrasadas+' com atraso">'+scoreTxt(sc.nota)+'</span>':'<span class="muted">—</span>';
-        var pos=posicionamentoProf(p);
-        return sepX+'<tr><td>'+LKD(p)+'</td><td>'+esc(PAPEL_CURTO[p.papel]||'')+'</td><td><span class="carga-t '+pos.cls+'">'+esc(pos.txt)+'</span></td><td>'+scTxt+'</td><td></td></tr>';
-      }),'Nenhum professor com esses filtros.')
-      +'<div style="height:18px"></div>'+topo('<b>Mediadores</b> · '+M.length,redondos([redondo('rel-med','Relatório dos mediadores em PDF',ICO_IMP)]))
-      +tabela(760,['Mediador','Professores acompanhados','Disciplinas acompanhadas','Score'],M.map(function(m){
-        var n=todas.filter(function(p){return p.papel!=='mediador'&&medIdsDoProf(p.id).indexOf(m.id)>=0}).length;
-        var discs=discsDoMediador(m.id);
-        var discsTxt=discs.length?discs.map(function(d){return esc(d.nome)+(d.modulo?' <span class="mbadge '+corMod(d.modulo)+'">'+esc(d.modulo)+'</span>':'')}).join('<br>'):'<span class="muted">nenhuma</span>';
-        var scm=scoreMediador(m.id);
-        var idxTxt=scm?'<span class="carga-t '+scoreCls(scm.nota)+'" title="'+scm.n+' entregas avaliadas · '+scm.atrasadas+' com atraso">'+scoreTxt(scm.nota)+'</span>':'<span class="muted">—</span>';
-        return '<tr><td>'+LKD(m)+'</td><td>'+n+'</td><td>'+discsTxt+'</td><td>'+idxTxt+'</td><td></td></tr>';
-      }),'Nenhum mediador.');
+      +tabela(900,['Professor'].concat(COLS),P.map(function(x){return '<tr><td>'+LKD(x.p)+'<div class="pm">'+esc(PAPEL_CURTO[x.p.papel]||'')+'</div></td>'+cel(x.o,scoreProf(x.p.id))+'<td></td></tr>'}),'Nenhum professor com esses filtros.')
+      +'<div style="height:18px"></div>'+topo('<b>Mediadores</b> · '+M.length+' <span class="muted" style="font-weight:400">· entregas dos professores que acompanham</span>',redondos([redondo('rel-med','Relatório dos mediadores em PDF',ICO_IMP)]))
+      +tabela(900,['Mediador'].concat(COLS),M.map(function(x){return '<tr><td>'+LKD(x.p)+'</td>'+cel(x.o,scoreMediador(x.p.id))+'<td></td></tr>'}),'Nenhum mediador.');
   }
 
   if(S.sub==='entregas')return htmlGradeEntregas();
