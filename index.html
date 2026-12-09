@@ -224,7 +224,7 @@ a.card:hover{transform:translateY(-2px);box-shadow:0 16px 32px -20px rgba(15,23,
     </div>
   </form>
 </dialog>
-<script type="application/json" id="hub-data">{"updated": "2026-11-05", "panels": [{"id": "pgdoc", "name": "Gestão Docente", "category": "Professores", "desc": "Atividades dos professores mediadores por módulo e semana, com controle do que foi feito, e a equipe de formadores, regentes e mediadores.", "url": "gestao-equipe.html"}, {"id": "p1", "name": "Gestão das Entregas", "category": "Gestão Docente", "desc": "Entregas das atividades e slides de cada professor, com mediadores vinculados e datas.", "url": "gestao-docente.html"}, {"id": "preg", "name": "Gestão Regulatório", "category": "Regulatório", "desc": "Atas do NDE e do Colegiado, planos de ação do módulo e da CPA, PPC, PDI e planos de ensino dos cursos.", "url": "gestao-regulatoria.html"}, {"id": "p4", "name": "Validação de Materiais", "category": "Materiais EaD", "desc": "Avaliação automática dos temas de aprendizagem da pasta do Drive: notas em 6 dimensões, análise qualitativa, parecer final e histórico.", "url": "validacao.html"}, {"id": "prel", "name": "Relatório Coordenação", "category": "Relatórios", "desc": "", "url": "relatorio.html"}, {"id": "pmuva9zso", "name": "Calendário Docente", "category": "Gestão Docente", "desc": "Início dos módulos, feriados, dias de aulas e demais datas importantes para gestão de início e término das atividades.", "url": "calendario.html"}]}</script>
+<script type="application/json" id="hub-data">{"updated": "2026-12-09", "panels": [{"id": "pmuva9zso", "name": "Calendário Docente", "category": "Planejamento", "desc": "", "url": "calendario.html"}, {"id": "pgdoc", "name": "Gestão Docente", "category": "Equipe", "desc": "", "url": "gestao-equipe.html"}, {"id": "p1", "name": "Gestão das Entregas", "category": "Execução", "desc": "", "url": "gestao-docente.html"}, {"id": "p4", "name": "Validação de Materiais", "category": "Qualidade", "desc": "", "url": "validacao.html"}, {"id": "preg", "name": "Gestão Regulatório", "category": "Regulatório", "desc": "", "url": "gestao-regulatoria.html"}, {"id": "prel", "name": "Relatório Coordenação", "category": "Resultados", "desc": "", "url": "relatorio.html"}]}</script>
 <script id="hub-script">
 (function(){
   const $ = s => document.querySelector(s);
@@ -251,6 +251,14 @@ a.card:hover{transform:translateY(-2px);box-shadow:0 16px 32px -20px rgba(15,23,
   };
   const TONES = { relatorios:5, docentes:1, projetos:2, aulas:3, materiais:3, mediadores:6, professores:6 };
   ICONS.professores = ICONS.mediadores;
+  const POR_URL = {
+    'calendario.html': { icon: ICONS.calendario, tone: 5 },
+    'gestao-equipe.html': { icon: ICONS.mediadores, tone: 6 },
+    'gestao-docente.html': { icon: ICONS.docentes, tone: 1 },
+    'validacao.html': { icon: ICONS.materiais, tone: 3 },
+    'gestao-regulatoria.html': { icon: ICONS.geral, tone: 4 },
+    'relatorio.html': { icon: ICONS.relatorios, tone: 2 }
+  };
   function look(cat, nome){
     if (norm(nome).includes('calend')) return { icon: ICONS.calendario, tone: 5 };
     const k = norm(cat);
@@ -279,7 +287,7 @@ a.card:hover{transform:translateY(-2px);box-shadow:0 16px 32px -20px rgba(15,23,
     $('#cat-list').innerHTML = cats.map(c => `<option value="${esc(c)}">`).join('');
 
     const cards = state.panels.map((p, i) => {
-      const { icon, tone } = look(p.category, p.name);
+      const { icon, tone } = POR_URL[p.url] || look(p.category, p.name);
       const has = !!p.url;
       const foto = '';
       const inner = `<div class="card-top"><div class="ico">${icon}</div>${has && !editing ? `<span class="arrow">${arrow}</span>` : ''}</div>
