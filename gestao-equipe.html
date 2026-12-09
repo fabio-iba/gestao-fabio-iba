@@ -42,6 +42,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .periodo{display:flex;gap:10px;flex-wrap:wrap}
 .periodo label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:rgba(255,255,255,.9);font-weight:600}
 .periodo select{background:#fff;border:1.5px solid var(--btn-line);color:#221D35;border-radius:999px;padding:8px 14px;min-width:140px;min-height:40px}
+.lk{border:1px solid var(--line);background:#fff;border-radius:99px;padding:4px 12px;font:inherit;font-weight:700;font-size:12.5px;cursor:pointer;color:#0F6E7A}
 .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0;justify-content:flex-start}
 .tabs button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 16px 8px 14px;font-weight:600;display:inline-flex;align-items:center;gap:7px;color:var(--muted);box-shadow:var(--shadow);cursor:pointer;transition:transform .12s ease,box-shadow .12s ease,border-color .12s ease}
 .tabs button svg{width:15px;height:15px;fill:currentColor;opacity:.75;flex:none}
@@ -311,7 +312,7 @@ var COMP=[
 ];
 
 var MODS=['Módulo 51','Módulo 52','Módulo 53','Módulo 54'];
-var TABS_MED=[['geral','Visão geral'],['equipe','Equipe de mediação'],['hor','Horários da equipe']];
+var TABS_MED=[['geral','Painel'],['pessoas','Pessoas e jornada'],['aloc','Alocações e entregas'],['proj','Projetos']];
 var TABS_PROF=[['pvis','Visão geral'],['plista','Professores'],['pcarga','Carga por módulo'],['pent','Entregas'],['phor','Horários']];
 var TABS=TABS_MED;
 var S={area:'',tab:'geral',ficha:'',editCoord:'',fPapel:'',fBusca:'',reg:{},feriados:{},ano:'2027',mod:'',med:'',sem:0,gd:{},checks:{},db:null,carregado:false,podeEditar:true};
@@ -689,16 +690,112 @@ function htmlCoordsFicha(pid){
    +'</tbody></table></div>';
 }
 
+/* ================= Mediadores: cada informação no seu lugar ================= */
+var PROJ_PADRAO=['Revista Unideias','Podcast Gestão de A à Z','GEPIN','Programa de Carreiras','ETEC'];
+function medsLista(){return L('pessoas').filter(function(p){return p.papel==='mediador'}).sort(function(a,b){return a.nome.localeCompare(b.nome,'pt-BR')})}
+function foneFmt(v){v=String(v||'').replace(/\D/g,'');if(!v)return '—';if(v.length>=10)return '('+v.slice(0,2)+') '+v.slice(2,-4)+'-'+v.slice(-4);return v}
+function dmy(s){var m=/^(\d\d)\/(\d\d)(?:\/(\d{4}))?$/.exec(String(s||''));return m?{d:+m[1],m:+m[2],a:m[3]?+m[3]:null}:null}
+function idade(s){var x=dmy(s);if(!x||!x.a)return null;var t=new Date(),i=t.getFullYear()-x.a;if(t.getMonth()+1<x.m||(t.getMonth()+1===x.m&&t.getDate()<x.d))i--;return i}
+function tempoCasa(s){var x=dmy(s);if(!x||!x.a)return '';var t=new Date(),mo=(t.getFullYear()-x.a)*12+(t.getMonth()+1-x.m)-(t.getDate()<x.d?1:0);if(mo<0)return 'a iniciar';var a=Math.floor(mo/12),r=mo%12;return a?a+' '+pl(a,'ano','anos')+(r?' e '+r+' '+pl(r,'mês','meses'):''):r+' '+pl(r,'mês','meses')}
+function iniciais(n){var p=String(n||'').trim().split(/\s+/);return ((p[0]||'')[0]||'')+((p.length>1?p[p.length-1][0]:'')||'')}
+function horDe(p){var a=String(S.ano||new Date().getFullYear());return (S.gd.horarios||{})[p.id+'-'+a]||null}
+function horResumo(p){var x=horDe(p);if(!x)return '<span class="pill bad">Jornada não informada</span>';var tot=totSemana(x);return '<span class="pill ok">'+esc(x.modalidade||'Jornada informada')+(x.carga?' · '+esc(x.carga)+'h':'')+'</span>'+(tot?' <span class="mut" style="font-size:12px">'+hmH(tot)+' na Unicesumar</span>':'')}
+function turmasDe(id){return todasTurmasSemFiltro().filter(function(t){return t.meds[id]})}
+function projetosDisp(){var s={};PROJ_PADRAO.forEach(function(n){s[n]=1});Object.keys(S.proj||{}).forEach(function(k){var n=(S.proj[k]||{}).nome;if(n)s[n]=1});L('pessoas').forEach(function(p){(p.projetos||[]).forEach(function(n){s[n]=1})});return Object.keys(s).sort(function(a,b){return a.localeCompare(b,'pt-BR')})}
+function projetosDe(p){var s={};(p.projetos||[]).forEach(function(n){s[n]=1});Object.keys(S.proj||{}).forEach(function(k){var x=S.proj[k]||{},em=norm(p.email);if(!x.nome||!em)return;if(x.coordenador&&norm(x.coordenador.email)===em)s[x.nome]=1;(x.equipe||[]).forEach(function(q){if(norm(q.email)===em)s[x.nome]=1})});return Object.keys(s).sort()}
+function chipsProj(p){var l=projetosDe(p);return l.length?l.map(function(n){return '<span class="pill" style="background:#ECE9FC;color:#5B4BD6;margin:2px 4px 2px 0">'+esc(n)+'</span>'}).join(''):'<span class="mut">—</span>'}
+function lnkMed(p){return '<button type="button" data-medf="'+esc(p.id)+'" style="border:0;background:none;padding:0;font:inherit;font-weight:700;color:#0F6E7A;cursor:pointer;text-align:left">'+esc(p.nome)+'</button>'}
+function secH(t,s){return '<div class="sec-h" style="margin-top:18px"><div><h2>'+t+'</h2>'+(s?'<p class="mut">'+s+'</p>':'')+'</div></div>'}
+function tabela(cab,linhas){return '<div class="tw"><table><thead><tr>'+cab.map(function(c,i){return '<th'+(i?'':' style="text-align:left"')+'>'+c+'</th>'}).join('')+'</tr></thead><tbody>'+linhas.join('')+'</tbody></table></div>'}
+
+/* 1. Painel: só indicadores e alertas */
+function htmlPainel(){
+  var ms=medsLista(),ts=todasTurmasSemFiltro(),sa=semanaAtual(S.mod),i=inicioMod(S.mod),a=andamento(ts),mes=new Date().getMonth()+1;
+  var semTurma=ms.filter(function(m){return !turmasDe(m.id).length}),semHor=ms.filter(function(m){return !horDe(m)}),
+      semMed=ts.filter(function(t){return !Object.keys(t.meds).length}),aniv=ms.concat(profs().filter(function(p){return !ehConvidado(p)})).filter(function(p){var x=dmy(p.aniversario);return x&&x.m===mes}).sort(function(x,y){return dmy(x.aniversario).d-dmy(y.aniversario).d});
+  var h='<div class="kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:6px">'
+   +kpi('Mediadores na equipe',ms.length,'#0F6E7A')
+   +kpi(esc(S.mod)+' · início',i?br(i):'—','#1D6FA3')
+   +kpi('Semana atual',sa<1?'Não começou':(sa>10?'Encerrado':'Semana '+sa),'#5B4BD6')
+   +kpi('Turmas ao vivo no módulo',ts.length,'#B7791F')
+   +kpi('Jornadas informadas',(ms.length-semHor.length)+' de '+ms.length,semHor.length?'var(--bad)':'var(--ok)')
+   +kpi('Atividades vencidas',a.pend,a.pend?'var(--bad)':'var(--ok)')+'</div>';
+  var al=[];
+  if(semMed.length)al.push('<li><b>'+semMed.length+' '+pl(semMed.length,'turma sem mediador','turmas sem mediador')+'</b> no '+esc(S.mod)+': '+esc(semMed.slice(0,6).map(function(t){return t.nome}).join('; '))+(semMed.length>6?'…':'')+' <button type="button" data-tab="aloc" class="lk">ver alocações</button></li>');
+  if(semTurma.length)al.push('<li><b>'+semTurma.length+' '+pl(semTurma.length,'mediador sem turma','mediadores sem turma')+'</b> no '+esc(S.mod)+': '+esc(semTurma.map(function(m){return m.nome.split(' ')[0]}).join(', '))+'</li>');
+  if(semHor.length)al.push('<li><b>'+semHor.length+' '+pl(semHor.length,'mediador ainda não informou','mediadores ainda não informaram')+' a jornada</b> de '+esc(S.ano)+' <button type="button" data-tab="pessoas" class="lk">enviar link</button></li>');
+  if(a.pend)al.push('<li><b>'+a.pend+' '+pl(a.pend,'atividade vencida','atividades vencidas')+'</b> de mediação no '+esc(S.mod)+'.</li>');
+  h+=secH('O que pede sua atenção','Alertas do '+esc(S.mod)+'.')+'<div class="card" style="padding:14px 18px">'+(al.length?'<ul style="margin:0;padding-left:18px;line-height:1.9">'+al.join('')+'</ul>':'<b style="color:var(--ok)">✓ Nada pendente.</b>')+'</div>';
+  if(sa>=1&&sa<=10)h+='<div class="card marcos" style="margin-top:12px"><b>Semana '+sa+' ('+br(isoAdd(i,7*(sa-1)))+' a '+br(isoAdd(i,7*(sa-1)+4))+')</b><ul>'+MARCOS[sa].map(function(m){return '<li>'+esc(m)+'</li>'}).join('')+'</ul></div>';
+  h+=secH('Aniversariantes do mês',aniv.length?'Equipe de mediação e professores da sua coordenação.':'')+'<div class="card" style="padding:14px 18px">'+(aniv.length?aniv.map(function(p){var x=dmy(p.aniversario);return '<div style="display:flex;gap:12px;align-items:center;padding:4px 0"><b style="min-width:54px">'+(x.d<10?'0':'')+x.d+'/'+(x.m<10?'0':'')+x.m+'</b><span>'+esc(p.nome)+'</span><span class="mut" style="font-size:12px">'+(p.papel==='mediador'?'mediador':'professor '+esc(p.papel))+'</span></div>'}).join(''):'<span class="mut">Ninguém faz aniversário neste mês.</span>')+'</div>';
+  return h;
+}
+
+/* 2. Pessoas e jornada: dados pessoais + horário de trabalho */
+function htmlPessoas(){
+  var ms=medsLista().filter(function(m){return !S.med||m.id===S.med});
+  var h=secH('Pessoas','Dados pessoais e de contrato (fonte: TOTVS Meu RH). Clique no nome para abrir a ficha completa.');
+  h+=tabela(['Mediador','Matrícula','E-mail','Telefone','Nascimento','Admissão','Jornada '+esc(S.ano)],ms.map(function(m){var ida=idade(m.aniversario),tc=tempoCasa(m.admissao);
+    return '<tr><td style="text-align:left">'+lnkMed(m)+'</td><td style="text-align:center">'+esc(m.matricula||'—')+'</td><td>'+(m.email?'<a href="mailto:'+esc(m.email)+'">'+esc(m.email)+'</a>':'—')+'</td><td style="text-align:center;white-space:nowrap">'+esc(foneFmt(m.celular))+'</td><td style="text-align:center">'+esc(m.aniversario||'—')+(ida!=null?'<br><small class="mut">'+ida+' anos</small>':'')+'</td><td style="text-align:center">'+esc(m.admissao||'—')+(tc?'<br><small class="mut">'+esc(tc)+'</small>':'')+'</td><td style="text-align:center">'+horResumo(m)+'</td></tr>'}));
+  return h+'<div style="margin-top:22px"></div>'+htmlHor();
+}
+
+/* 3. Alocações e entregas: turmas do módulo e andamento */
+function htmlAloc(){
+  var ms=medsLista().filter(function(m){return !S.med||m.id===S.med}),ts=todasTurmasSemFiltro().filter(function(t){return !S.med||t.meds[S.med]});
+  var h=secH('Alocações e entregas · '+esc(S.mod),'Turmas com aula ao vivo de cada mediador e o andamento das atividades com prazo vencido. Para alocar ou trocar, use a <a href="gestao-docente.html">Gestão das Entregas</a>.');
+  h+=tabela(['Mediador','Turmas','Disciplinas no módulo','Vencidas','Feitas','Situação'],ms.map(function(m){var tm=turmasDe(m.id),an=andamento(tm);
+    var st=!tm.length?'<span class="pill warn">Sem turma</span>':(an.pend?'<span class="pill bad">'+an.pend+' '+pl(an.pend,'pendente','pendentes')+'</span>':'<span class="pill ok">Em dia</span>');
+    return '<tr><td style="text-align:left">'+lnkMed(m)+'</td><td style="text-align:center">'+tm.length+'</td><td style="font-size:12.5px">'+(tm.length?tm.map(function(t){return esc(t.nome)+' <span class="mut">('+t.ordem+'ª · '+esc(t.hora)+')</span>'}).join('<br>'):'<span class="mut">—</span>')+'</td><td style="text-align:center">'+an.dev+'</td><td style="text-align:center">'+an.ok+'</td><td style="text-align:center">'+st+'</td></tr>'}));
+  h+=secH('Turmas do módulo','Cada turma com professor e mediadores. Em vermelho, turmas ainda sem mediador.');
+  h+=tabela(['Disciplina','Ordem','Horário','Cursos','Professor','Mediação'],ts.map(function(t){return '<tr><td style="text-align:left"><b>'+esc(t.nome)+'</b><br><small class="mut">'+esc(t.ano)+' ano</small></td><td style="text-align:center">'+t.ordem+'ª</td><td style="text-align:center">'+esc(t.hora)+'</td><td style="text-align:center">'+esc(Object.keys(t.cursos).join(', '))+'</td><td>'+esc(Object.keys(t.prof).join(', ')||'—')+'</td><td>'+medsDe(t)+'</td></tr>'}));
+  return h;
+}
+
+/* 4. Projetos */
+function htmlProjetos(){
+  var ms=medsLista(),pj=projetosDisp();
+  var h=secH('Projetos','Em quais projetos cada mediador atua. Marque e clique em Salvar; a coordenação geral cadastrada no painel de Projetos entra automaticamente.');
+  h+='<div class="tw"><table><thead><tr><th style="text-align:left">Mediador</th>'+pj.map(function(n){return '<th style="font-size:12px">'+esc(n)+'</th>'}).join('')+'<th></th></tr></thead><tbody>'
+   +ms.map(function(m){var tem=projetosDe(m),auto=projetosDe(Object.assign({},m,{projetos:[]}));
+     return '<tr><td style="text-align:left">'+lnkMed(m)+'</td>'+pj.map(function(n){var on=tem.indexOf(n)>=0,fx=auto.indexOf(n)>=0;return '<td style="text-align:center"><input type="checkbox" class="pj-ck" data-m="'+esc(m.id)+'" value="'+esc(n)+'"'+(on?' checked':'')+(fx?' disabled title="Vem do painel de Projetos"':'')+'></td>'}).join('')+'<td><button type="button" data-pjsalvar="'+esc(m.id)+'" class="lk">Salvar</button></td></tr>'}).join('')+'</tbody></table></div>';
+  h+='<div class="card" style="padding:12px 16px;margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>Novo projeto:</b><input id="pj-novo" placeholder="Nome do projeto" style="border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit;min-width:240px"><button type="button" data-pjnovo="1" class="lk">Adicionar coluna</button></div>';
+  return h;
+}
+
+/* Ficha individual: tudo de um mediador num só lugar */
+function htmlFichaMed(id){
+  var m=(S.gd.pessoas||{})[id];if(!m)return '<div class="card vazio">Mediador não encontrado.</div>';
+  var ida=idade(m.aniversario),tc=tempoCasa(m.admissao),tm=turmasDe(m.id),an=andamento(tm),x=horDe(m);
+  var lin=function(r,v){return '<div style="display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)"><span class="mut" style="min-width:130px">'+r+'</span><b style="font-weight:600">'+v+'</b></div>'};
+  var h='<button type="button" data-medf="" class="lk" style="margin:6px 0 12px">← Voltar</button>'
+   +'<div class="card" style="padding:20px;display:flex;gap:18px;align-items:center;flex-wrap:wrap"><span style="display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#0F6E7A,#1D6FA3);color:#fff;font:800 22px Manrope,sans-serif">'+esc(iniciais(m.nome))+'</span><div><h2 style="margin:0">'+esc(m.nome)+'</h2><div class="mut">Professor mediador'+(m.matricula?' · matrícula '+esc(m.matricula):'')+'</div><div style="margin-top:6px">'+chipsProj(m)+'</div></div></div>'
+   +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:14px">'
+   +'<div class="card" style="padding:16px 18px"><h3 style="margin:0 0 6px">Dados pessoais</h3>'+lin('E-mail',m.email?'<a href="mailto:'+esc(m.email)+'">'+esc(m.email)+'</a>':'—')+lin('Telefone',esc(foneFmt(m.celular)))+lin('Nascimento',esc(m.aniversario||'—')+(ida!=null?' ('+ida+' anos)':''))+lin('Admissão',esc(m.admissao||'—')+(tc?' ('+esc(tc)+' de casa)':''))+'</div>'
+   +'<div class="card" style="padding:16px 18px"><h3 style="margin:0 0 6px">Jornada de trabalho · '+esc(S.ano)+'</h3>'+(x?lin('Modalidade',esc(x.modalidade||'—'))+lin('Carga exigida',x.carga?esc(x.carga)+'h':'—')+lin('Na Unicesumar',hmH(totSemana(x)))+DIAS_H.map(function(d){var v=(x.dias||{})[d[0]]||{},t=v.periodos?Object.keys(v.periodos).filter(function(k){return v.periodos[k]}).join(', '):(v.entrada?esc(v.entrada)+'–'+esc(v.saida||''):'—');return lin(d[1],t||'—')}).join(''):'<p class="mut">Ainda não informou. <button type="button" data-tab="pessoas" class="lk">Enviar link</button></p>')+'</div>'
+   +'<div class="card" style="padding:16px 18px"><h3 style="margin:0 0 6px">Alocações · '+esc(S.mod)+'</h3>'+(tm.length?tm.map(function(t){return '<div style="padding:7px 0;border-bottom:1px solid var(--line)"><b>'+esc(t.nome)+'</b><br><small class="mut">'+t.ordem+'ª disciplina · '+esc(t.hora)+' · '+esc(Object.keys(t.cursos).join(', '))+' · Prof. '+esc(Object.keys(t.prof).join(', ')||'—')+'</small></div>'}).join(''):'<p class="mut">Sem turma neste módulo.</p>')
+   +'<div style="margin-top:8px">Atividades vencidas: <b>'+an.dev+'</b> · feitas: <b>'+an.ok+'</b>'+(an.pend?' · <span class="pill bad">'+an.pend+' pendentes</span>':'')+'</div></div>'
+   +'<div class="card" style="padding:16px 18px"><h3 style="margin:0 0 6px">Projetos</h3>'+chipsProj(m)+'<p class="mut" style="font-size:12.5px">Para alterar, use a aba Projetos.</p></div>'
+   +'</div>';
+  return h;
+}
+function salvarProjetos(mid){var p=(S.gd.pessoas||{})[mid];if(!p)return;var l=[].slice.call(document.querySelectorAll('.pj-ck[data-m="'+mid+'"]:checked:not(:disabled)')).map(function(c){return c.value});
+  var doc=Object.assign({},p);delete doc.id;doc.projetos=l;GFI.api('set',{app:'gd',col:'pessoas',id:mid,data:doc}).then(function(){p.projetos=l;toast('Projetos de '+p.nome.split(' ')[0]+' salvos.');render()}).catch(function(e){toast('Não foi possível salvar: '+((e&&e.message)||e),true)})}
+document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('button');if(!b)return;
+  if(b.hasAttribute('data-medf')){S.medFicha=b.getAttribute('data-medf');render();window.scrollTo(0,0)}
+  else if(b.dataset.pjsalvar){salvarProjetos(b.dataset.pjsalvar)}
+  else if(b.dataset.pjnovo){var i=document.getElementById('pj-novo'),n=(i&&i.value||'').trim();if(!n)return;if(PROJ_PADRAO.indexOf(n)<0)PROJ_PADRAO.push(n);render()}});
+
 function htmlEscolha(){
   var card=function(area,tit,txt,cor,fundo,ico){return '<button type="button" class="esc-card" data-area="'+area+'"><span class="esc-ico" style="background:'+fundo+';color:'+cor+'">'+ico+'</span><div><h2>'+tit+'</h2></div><p>'+txt+'</p><span class="esc-go" style="color:'+cor+'">Abrir <span aria-hidden="true">→</span></span></button>'};
   return '<div class="escolha">'
-   +card('med','Professor mediador','Visão geral, equipe de mediação e horários da equipe.','#0F6E7A','#DDF1F1','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 19c0-3 2.7-5 6-5s6 2 6 5"/><path d="M15 14.2c.6-.1 1.3-.2 2-.2 2.4 0 4 1.5 4 4"/></svg>')
+   +card('med','Professor mediador','Painel da equipe, pessoas e jornada, alocações e entregas, projetos e a ficha de cada mediador.','#0F6E7A','#DDF1F1','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 19c0-3 2.7-5 6-5s6 2 6 5"/><path d="M15 14.2c.6-.1 1.3-.2 2-.2 2.4 0 4 1.5 4 4"/></svg>')
    +card('prof','Professor formador e regente','Equipe de formadores e regentes, contrato em aulas e disciplinas de cada um no módulo.','#5B4BD6','#ECE9FC','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-4 9 4-9 4-9-4z"/><path d="M7 11v4.5c0 1.4 2.2 2.5 5 2.5s5-1.1 5-2.5V11"/><path d="M21 9v5"/></svg>')
    +'</div>';
 }
 function render(){
   TABS=S.area==='prof'?TABS_PROF:TABS_MED;
-  if(S.area==='prof'&&!/^p(vis|lista|carga|ent|hor)$/.test(S.tab))S.tab='pvis';if(S.area==='med'&&!/^(geral|equipe|hor)$/.test(S.tab))S.tab='geral';
+  if(S.area==='prof'&&!/^p(vis|lista|carga|ent|hor)$/.test(S.tab))S.tab='pvis';if(S.area==='med'&&!/^(geral|pessoas|aloc|proj)$/.test(S.tab))S.tab='geral';
   $('#tabs').hidden=!S.area;$('.per-claro').hidden=!S.area;$('#f-med').parentNode.hidden=S.area!=='med';
   $('#f-mod').parentNode.hidden=S.area==='prof'&&S.tab!=='pent';
   $('#tabs').innerHTML=(S.area?'<button type="button" data-area="" title="Voltar à escolha">← Voltar</button>':'')+TABS.map(function(t){return '<button type="button" data-tab="'+t[0]+'" aria-pressed="'+(S.tab===t[0])+'">'+t[1]+'</button>'}).join('');
@@ -710,14 +807,15 @@ function render(){
   if(!S.area){$('#view').innerHTML=htmlEscolha();return}
   setTimeout(function(){if(document.getElementById('oc-aulas'))aulasForm()},0);
   var TIT={pvis:'Visão geral',plista:S.ficha?'Ficha do professor':'Professores',pcarga:'Carga por módulo',pent:'Entregas · '+S.mod,phor:'Horários'};
-  var fm=document.querySelector('label[for="f-mod"]');if(fm)fm.style.display=(S.area!=='prof'&&S.tab==='hor')?'none':'';
+  var fm=document.querySelector('label[for="f-mod"]');if(fm)fm.style.display=(S.area!=='prof'&&(S.tab==='pessoas'||S.tab==='proj'))?'none':'';
   var barra=S.area==='prof'?'<div id="rel-cab"><h1>Gestão Docente · '+esc(TIT[S.tab]||'')+'</h1><p>Professores formadores e regentes · emitido em '+br(hoje())+'</p></div><div class="acoes-prof" style="display:flex;justify-content:flex-end;gap:10px;margin-bottom:10px"><button class="btn-redondo" type="button" data-oc="novo" aria-label="Incluir disciplina de outra coordenação" title="Incluir disciplina de outra coordenação"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button class="btn-redondo" type="button" data-imprimir="1" aria-label="Gerar relatório em PDF" title="Gerar relatório em PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5"/><path d="M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M7 14h10v7H7z"/></svg></button></div>'+((S.editCoord&&!S.ficha)?htmlFormCoord(''):''):'';
-  $('#view').innerHTML=barra+{geral:htmlGeral,plan:htmlPlan,sem:htmlSem,comp:htmlComp,equipe:htmlEquipe,hor:htmlHor,pvis:htmlPVis,plista:htmlPLista,pcarga:htmlPCarga,pent:htmlPEnt,phor:htmlHor}[S.tab]();
+  if(S.area==='med'&&S.medFicha){$('#view').innerHTML=htmlFichaMed(S.medFicha);return}
+  $('#view').innerHTML=barra+{geral:htmlPainel,pessoas:htmlPessoas,aloc:htmlAloc,proj:htmlProjetos,plan:htmlPlan,sem:htmlSem,comp:htmlComp,equipe:htmlEquipe,hor:htmlHor,pvis:htmlPVis,plista:htmlPLista,pcarga:htmlPCarga,pent:htmlPEnt,phor:htmlHor}[S.tab]();
 }
 document.addEventListener('click',function(ev){
   var b=ev.target.closest('button');if(!b)return;
   if(b.hasAttribute('data-area')){S.area=b.dataset.area;S.tab=S.area==='prof'?'pvis':'geral';S.ficha='';try{history.replaceState(null,'',S.area?'#'+S.area:location.pathname)}catch(e){}render();window.scrollTo(0,0)}
-  else if(b.dataset.tab){S.tab=b.dataset.tab;render()}
+  else if(b.dataset.tab){S.tab=b.dataset.tab;S.medFicha='';render()}
   else if(b.dataset.imprimir){var t0=document.title;document.title='Gestão Docente - relatório '+br(hoje()).replace(/\//g,'-');window.print();setTimeout(function(){document.title=t0},500)}
   else if(b.dataset.oc){var o=b.dataset.oc;if(o==='novo')S.editCoord='novo';else if(o==='editar')S.editCoord=b.dataset.id;else if(o==='cancelar')S.editCoord='';else if(o==='salvar'){salvarFormCoord(b.dataset.pid);return}else if(o==='excluir'){excluirCoord(b.dataset.id,b);return}render();var f=document.getElementById('oc-curso');if(f)f.focus()}
   else if(b.dataset.ficha!==undefined){S.editCoord='';S.ficha=b.dataset.ficha;if(S.ficha)S.tab='plista';render();window.scrollTo(0,0)}
@@ -746,10 +844,12 @@ function iniciar(){
   Promise.all([
     api('listMany',{app:'gd',cols:GD_COLS}),
     api('listMany',{app:'reg',cols:['membros']}).catch(function(){return {}}),
+    api('listMany',{app:'proj',cols:['projetos']}).catch(function(){return {}}),
     window.claude.use('db')
   ]).then(function(r){
     guardarGd(r[0]);var rg=r[1]||{};S.reg.membros={};(rg.membros||[]).forEach(function(x){S.reg.membros[x.id]=Object.assign({id:x.id},x.data||{})});
-    S.db=r[2];carregarFeriados();setInterval(atualizarGd,120000);
+    S.proj={};((r[2]||{}).projetos||[]).forEach(function(x){S.proj[x.id]=x.data||{}});
+    S.db=r[3];carregarFeriados();setInterval(atualizarGd,120000);
     S.db.collection('checks').onSnapshot(function(snap){var m={};snap.docs.forEach(function(d){m[d.id]=d.data()});S.checks=m;
       if(!S.carregado){S.carregado=true;S.mod=modPadrao();$('#dot').className='dot ok';$('#st').textContent='Dados sincronizados · hoje '+br(hoje())}
       render()},function(){$('#dot').className='dot bad';$('#st').textContent='Sem permissão para ler os dados.'});
