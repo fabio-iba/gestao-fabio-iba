@@ -72,7 +72,7 @@ function verificar(){
   Promise.all([
     GFI.api('listMany',{app:'gd',cols:['pessoas','disciplinas','cursos','alocacoes','entregas','coords','horarios','gradeEntregas']}),
     GFI.api('listMany',{app:'reg',cols:['membros','cursos']}).catch(function(){return {}}),
-    GFI.api('listMany',{app:'proj',cols:['projetos','edicoes','eventos','chat']}).catch(function(){return {}}),
+    Promise.resolve({}),
     GFI.api('listMany',{app:'gdoc',cols:['checks']}).catch(function(){return {}})
   ]).then(function(r){
     var g=r[0]||{},P=m(g.pessoas),D=m(g.disciplinas),A=m(g.alocacoes),E=m(g.entregas),CO=m(g.coords),HO=m(g.horarios),GE=m(g.gradeEntregas),C=m(g.cursos);

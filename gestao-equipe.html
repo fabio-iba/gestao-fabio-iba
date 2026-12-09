@@ -876,7 +876,7 @@ function iniciar(){
   Promise.all([
     api('listMany',{app:'gd',cols:GD_COLS}),
     api('listMany',{app:'reg',cols:['membros']}).catch(function(){return {}}),
-    api('listMany',{app:'proj',cols:['projetos']}).catch(function(){return {}}),
+    Promise.resolve({}),
     window.claude.use('db')
   ]).then(function(r){
     guardarGd(r[0]);var rg=r[1]||{};S.reg.membros={};(rg.membros||[]).forEach(function(x){S.reg.membros[x.id]=Object.assign({id:x.id},x.data||{})});

@@ -224,7 +224,7 @@ a.card:hover{transform:translateY(-2px);box-shadow:0 16px 32px -20px rgba(15,23,
     </div>
   </form>
 </dialog>
-<script type="application/json" id="hub-data">{"updated": "2026-11-05", "panels": [{"id": "p1", "name": "Gestão das Entregas", "category": "Gestão Docente", "desc": "Entregas das atividades e slides de cada professor, com mediadores vinculados e datas.", "url": "gestao-docente.html"}, {"id": "p2", "name": "Projetos dos Cursos", "category": "Projetos", "desc": "Kanban da Revista Unideias, Podcast Gestão de A à Z, GEPIN e Programa de Carreiras.", "url": "projetos.html"}, {"id": "p4", "name": "Validação de Materiais", "category": "Materiais EaD", "desc": "Avaliação automática dos temas de aprendizagem da pasta do Drive: notas em 6 dimensões, análise qualitativa, parecer final e histórico.", "url": "validacao.html"}, {"id": "pmuva9zso", "name": "Calendário Docente", "category": "Gestão Docente", "desc": "Início dos módulos, feriados, dias de aulas e demais datas importantes para gestão de início e término das atividades.", "url": "calendario.html"}, {"id": "preg", "name": "Gestão Regulatório", "category": "Regulatório", "desc": "Atas do NDE e do Colegiado, planos de ação do módulo e da CPA, PPC, PDI e planos de ensino dos cursos.", "url": "gestao-regulatoria.html"}, {"id": "pgdoc", "name": "Gestão Docente", "category": "Professores", "desc": "Atividades dos professores mediadores por módulo e semana, com controle do que foi feito, e a equipe de formadores, regentes e mediadores.", "url": "gestao-equipe.html"}]}</script>
+<script type="application/json" id="hub-data">{"updated": "2026-11-05", "panels": [{"id": "p1", "name": "Gestão das Entregas", "category": "Gestão Docente", "desc": "Entregas das atividades e slides de cada professor, com mediadores vinculados e datas.", "url": "gestao-docente.html"}, {"id": "p4", "name": "Validação de Materiais", "category": "Materiais EaD", "desc": "Avaliação automática dos temas de aprendizagem da pasta do Drive: notas em 6 dimensões, análise qualitativa, parecer final e histórico.", "url": "validacao.html"}, {"id": "pmuva9zso", "name": "Calendário Docente", "category": "Gestão Docente", "desc": "Início dos módulos, feriados, dias de aulas e demais datas importantes para gestão de início e término das atividades.", "url": "calendario.html"}, {"id": "preg", "name": "Gestão Regulatório", "category": "Regulatório", "desc": "Atas do NDE e do Colegiado, planos de ação do módulo e da CPA, PPC, PDI e planos de ensino dos cursos.", "url": "gestao-regulatoria.html"}, {"id": "pgdoc", "name": "Gestão Docente", "category": "Professores", "desc": "Atividades dos professores mediadores por módulo e semana, com controle do que foi feito, e a equipe de formadores, regentes e mediadores.", "url": "gestao-equipe.html"}]}</script>
 <script id="hub-script">
 (function(){
   const $ = s => document.querySelector(s);
@@ -266,7 +266,6 @@ a.card:hover{transform:translateY(-2px);box-shadow:0 16px 32px -20px rgba(15,23,
   const U = id => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=800&q=70`;
   const FOTOS = {
     'gestao-docente.html': U('1768055105012-4c53791b2877'),
-    'projetos.html': U('1676276376052-dc9c9c0b6917'),
     'validacao.html': U('1457369804613-52c61a468e7d'),
     'calendario.html': U('1435527173128-983b87201f4d'),
     'gestao-regulatoria.html': U('1583521214690-73421a1829a9'),
@@ -456,15 +455,6 @@ a.card:hover{transform:translateY(-2px);box-shadow:0 16px 32px -20px rgba(15,23,
   function br(s){var p=String(s||'').split('-');return p.length===3?p[2]+'/'+p[1]:'—'}
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
   function m(l){var o={};(l||[]).forEach(function(x){o[x.id]=Object.assign({id:x.id},x.data||{})});return o}
-  GFI.api('listMany',{app:'proj',cols:['projetos','edicoes','chat','eventos']}).then(function(r){
-    var P=m(r.projetos),C=m(r.chat),V=m(r.eventos),ev=Object.keys(V).map(function(k){return V[k]}).filter(function(e){return P[e.projetoId]});
-    var prox=ev.filter(function(e){return e.status!=='concluida'&&(e.data>hj||(e.data===hj&&(e.hora||'')>=agora))}).sort(function(a,b){return (a.data+(a.hora||'')).localeCompare(b.data+(b.hora||''))})[0];
-    var pend=ev.filter(function(e){return e.tipo==='reuniao'&&e.status!=='concluida'&&(e.data<hj||(e.data===hj&&e.fim&&e.fim<agora))});
-    var novas={};Object.keys(C).forEach(function(k){var x=C[k],l='';try{l=localStorage.getItem('gfi_chat_lido_'+x.projetoId)||''}catch(e){}if(P[x.projetoId]&&x.autorId!=='sponsor'&&String(x.em||'')>l)novas[x.projetoId]=(novas[x.projetoId]||0)+1});
-    var nTot=Object.keys(novas).reduce(function(s,k){return s+novas[k]},0),nP=Object.keys(novas)[0];
-    var lk=function(pid){return 'projeto.html?p='+encodeURIComponent(pid)};
-    void lk;
-  }).catch(function(){});
   function pintar(){var s=document.getElementById('resumo');s.innerHTML=(window.__calKpi||'')+(window.__entKpi||'');s.hidden=false}
   // entregas dos professores: pendentes desta semana e atrasadas
   GFI.api('listMany',{app:'gd',cols:['entregas','pessoas']}).then(function(r){
