@@ -4,7 +4,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Gestão Docente</title>
+<title>Gestão das Entregas</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <style>
@@ -642,7 +642,7 @@ tr.dist-row[hidden]{display:none}
 <div class="wrap">
   <header class="top">
     <div>
-      <h1><span class="top-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 20h14v2H5v-2zm1-8h3v7H6v-7zm5-6h3v13h-3V6zm5 3h3v10h-3V9z"/></svg></span>Gestão Docente</h1>
+      <h1><span class="top-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 20h14v2H5v-2zm1-8h3v7H6v-7zm5-6h3v13h-3V6zm5 3h3v10h-3V9z"/></svg></span>Gestão das Entregas</h1>
       <p class="resumo" id="resumo">Carregando dados…</p>
     </div>
     <div class="acoes">
@@ -1411,9 +1411,33 @@ function htmlPainel(base){
 
   var algumAberto=Object.keys(S.modAbertos).some(function(k){return S.modAbertos[k]})||Object.keys(S.modLista).some(function(k){return S.modLista[k]});
   var barraVis='<div class="barra-vis">'+(algumAberto?'<button type="button" class="btn mini" data-act="colapsar-todos">Recolher módulos</button>':'<button type="button" class="btn mini" data-act="expandir-todos">Abrir módulos</button>')+'</div>';
-  return '<div class="matriz-wrap"><table class="matriz"><thead><tr><th class="col-prof" scope="col">Professor</th>'
+  return htmlDecisoes(base)+'<div class="matriz-wrap"><table class="matriz"><thead><tr><th class="col-prof" scope="col">Professor</th>'
     +cols.map(function(a){var r=(ATV[a]||{}).rot||'',det=r.indexOf(' - ')>0?r.split(' - ').slice(1).join(' - '):'';return '<th scope="col">'+esc(a)+(det?'<div class="hd">'+esc(det)+'</div>':'')+'</th>'}).join('')
     +'<th class="col-x" scope="col"><span class="sr-only">Excluir</span></th></tr></thead><tbody>'+linhas+'</tbody></table></div>';
+}
+
+
+/* ---------- Central de decisões: quem precisa de ação agora ---------- */
+function htmlDecisoes(base){
+  if(S.f.status||S.f.q)return '';
+  var rows=base.filter(function(r){return passa(r,{semStatus:true})}),P={},M={},prox=[];
+  rows.forEach(function(r){var st=r.a.status,pid=r.e.professorId;if(!r.prof)return;
+    var x=P[pid]=P[pid]||{p:r.prof,at:0,av:0,dv:0,discs:{}};
+    if(st==='atrasada'){x.at++;x.discs[(r.disc||{}).nome||'']=1}else if(st==='a_vencer')x.av++;else if(st==='divergente')x.dv++;
+    (r.meds||[]).forEach(function(m){var y=M[m.id]=M[m.id]||{m:m,at:0,av:0,profs:{}};if(st==='atrasada'){y.at++;y.profs[pid]=1}else if(st==='a_vencer')y.av++});
+    if(st==='a_vencer')prox.push(r)});
+  var lp=Object.keys(P).map(function(k){return P[k]}).filter(function(x){return x.at||x.dv}).sort(function(a,b){return b.at-a.at||b.dv-a.dv||b.av-a.av}).slice(0,6);
+  var lm=Object.keys(M).map(function(k){return M[k]}).filter(function(y){return y.at}).sort(function(a,b){return b.at-a.at}).slice(0,6);
+  prox.sort(function(a,b){return String(a.e.prazo).localeCompare(String(b.e.prazo))});
+  var nm=function(n){return esc(String(n||'').split(' ').slice(0,2).join(' '))};
+  var item=function(t,sub,badge,act){return '<li style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line,#e5e9ee)"><div style="flex:1;min-width:0"><b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+t+'</b><span class="muted" style="font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+sub+'</span></div>'+badge+(act||'')+'</li>'};
+  var bdg=function(n,cls){return '<span class="carga-t '+cls+'" style="min-width:34px;text-align:center">'+n+'</span>'};
+  var ver=function(nome){return '<button type="button" class="btn mini" data-act="dec-ver" data-nome="'+esc(nome)+'">Ver</button>'};
+  var card=function(tit,sub,lis,vaz){return '<div class="dec-card" style="background:#fff;border:1px solid var(--line,#e5e9ee);border-radius:16px;padding:14px 16px;min-width:0;display:flex;flex-direction:column"><div style="min-height:44px"><b style="font-size:14.5px">'+tit+'</b><div class="muted" style="font-size:12px">'+sub+'</div></div><ul style="list-style:none;margin:6px 0 0;padding:0;flex:1">'+(lis.length?lis.join(''):'<li class="muted" style="padding:8px 0">'+vaz+'</li>')+'</ul></div>'};
+  var c1=card('Professores que pedem ação','Atrasos e divergências, do maior para o menor',lp.map(function(x){var d=Object.keys(x.discs).filter(Boolean);return item(nm(x.p.nome),(d.length?esc(d.slice(0,2).join(' · ')):'')+(x.dv?' · '+x.dv+' com divergência':''),bdg(x.at,x.at?'bad':'warn'),ver(x.p.nome))}),'✓ Nenhum professor com atraso.');
+  var c2=card('Mediadores com mais atrasos','Entregas atrasadas nas alocações que acompanham',lm.map(function(y){var n=Object.keys(y.profs).length;return item(nm(y.m.nome),n+' '+pl(n,'professor','professores')+' com atraso'+(y.av?' · '+y.av+' vencem em 7 dias':''),bdg(y.at,'bad'))}),'✓ Nenhum mediador com atraso.');
+  var c3=card('Vencem nos próximos 7 dias','Para cobrar antes de atrasar',prox.slice(0,6).map(function(r){return item(nm(r.prof.nome)+' · '+esc(r.e.atividade),esc((r.disc||{}).nome||''),'<span class="muted" style="font-size:12px;white-space:nowrap">'+esc(String(r.e.prazo||'').split('-').reverse().join('/'))+'</span>',ver(r.prof.nome))}),'Nada vence nos próximos 7 dias.');
+  return '<div style="display:flex;align-items:baseline;justify-content:space-between;margin:4px 0 8px"><h2 style="margin:0;font-size:17px">Central de decisões</h2><span class="muted" style="font-size:12px">Clique em "Ver" para filtrar o painel pelo professor</span></div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:18px" class="dec-grid">'+c1+c2+c3+'</div><style>@media(max-width:900px){.dec-grid{grid-template-columns:1fr!important}}</style>';
 }
 
 /* ---------- cadastros ---------- */
@@ -5170,6 +5194,7 @@ document.addEventListener('click',function(ev){
     case 'alt-med':abrirMedAloc(el.getAttribute('data-prof'),el.getAttribute('data-disc'));break;
     case 'atraso-enviar':enviarAvisos();break;
     case 'compacto':S.compacto=!S.compacto;render();break;
+    case 'dec-ver':S.f.q=el.getAttribute('data-nome')||'';var fq=$('#ff-q');if(fq)fq.value=S.f.q;render();window.scrollTo(0,0);break;
     case 'kpi':var sitK=el.getAttribute('data-sit');S.f.status=(!sitK||S.f.status===sitK)?'':sitK;render();break;
     case 'aviso-urg':S.f.status=el.getAttribute('data-sit')||'';render();break;
     case 'gerar-prazos':
