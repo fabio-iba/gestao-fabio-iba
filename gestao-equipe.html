@@ -533,10 +533,7 @@ function htmlPVis(){
    +kpi('Convidados de outra coordenação',ps.length-meus.length,'#5B4BD6')
    +kpi('Aulas alocadas / contratadas',al+' / '+ct,'#1D6FA3')
    +kpi('Com carga incompleta',inc,inc?'var(--warn)':'var(--ok)')
-   +kpi('Acima do contrato',acima,acima?'var(--bad)':'var(--ok)')
-   +kpi('Entregas vencidas',venc,venc?'var(--bad)':'var(--ok)')
-   +kpi('Entregas nos próximos 14 dias',prox,'#5B4BD6')
-   +kpi('Jornadas informadas',(meus.length-semHor)+' de '+meus.length,semHor?'var(--warn)':'var(--ok)')+'</div>';
++'</div>';
   var al2=[];
   ps.slice().sort(function(a,b){return a.nome.localeCompare(b.nome,'pt-BR')}).forEach(function(p){var c=cargaDe(p.id),n=contratoDe(p),e=resumoEnt(p.id),m=membroReg(p);
     if(n===null){if(!ehConvidado(p))al2.push([p,'Sem aulas de contrato cadastradas','pcarga'])}
