@@ -158,7 +158,19 @@ a.card:hover{transform:translateY(-2px);box-shadow:0 16px 32px -20px rgba(15,23,
 .cr-tab td small{display:block;color:#94A3B8}
 .cr-falta{color:#E11D48;font-weight:700}
 @media (max-width:860px){.side h4,.side ul{display:block}.side ul{display:flex;flex-wrap:wrap}.cr-tab{font-size:12.5px}}
-.kpi{border-top:4px solid var(--kc)!important;min-height:96px}.kpi.alerta{border-top-color:#E11D48!important}
+/* indicadores em faixa única */
+.kpis{background:#fff;border:1px solid #E2E8F0;border-radius:18px;gap:0!important;overflow:hidden}
+.kpi{border:0!important;border-radius:0!important;background:transparent!important;padding:22px 26px!important;flex-direction:column!important;align-items:flex-start!important;gap:10px!important;position:relative}
+.kpi+.kpi{border-left:1px solid #EEF2F6!important}
+.kpi:hover{transform:none!important;box-shadow:none!important;background:#F8FAFC!important}
+.kpi i{width:34px!important;height:34px!important;border-radius:10px!important}
+.kpi i svg{width:18px!important;height:18px!important}
+.kpi small{font-size:12px!important;text-transform:uppercase;letter-spacing:.06em!important;color:#64748B!important}
+.kpi b{font-size:30px!important;line-height:1.05!important;margin:2px 0 4px!important;color:#0F172A!important}
+.kpi span{font-size:13px!important;color:#475569!important}
+.kpi.alerta{background:#FFF7F8!important}
+.kpi.alerta b{color:#E11D48!important}
+@media(max-width:820px){.kpi+.kpi{border-left:0!important;border-top:1px solid #EEF2F6!important}}
 </style>
 <div class="page">
   <aside class="side">
