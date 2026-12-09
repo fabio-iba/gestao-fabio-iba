@@ -478,7 +478,7 @@ function htmlEquipe(){
     return h+'<div class="tw"><table><thead><tr><th style="text-align:left">Nome</th><th style="text-align:left">Contato</th>'+(papel==='mediador'?'':'<th>Aulas do contrato</th>')+'<th style="text-align:left">Disciplinas no '+esc(S.mod)+'</th></tr></thead><tbody>'
      +l.map(function(p){var ds=discs(p);return '<tr><td><b>'+esc(p.nome)+'</b>'+tagConv(p)+'</td><td>'+esc(p.email||'—')+'</td>'+(papel==='mediador'?'':'<td style="text-align:center">'+(p.aulasContrato!=null?p.aulasContrato:'—')+'</td>')+'<td>'+(ds.length?esc(ds.join(' · ')):'<span class="mut">—</span>')+'</td></tr>'}).join('')+'</tbody></table></div>';
   }
-  var nota='<p class="mut">Cadastro e alocação ficam na <a href="gestao-docente.html">Gestão das Entregas</a>. Aqui é só consulta.</p>';
+  var nota='<p class="mut">Cadastro aqui na Gestão Docente; alocação na <a href="gestao-docente.html">Gestão das Entregas</a>.</p>';
   if(S.area==='med')return nota+bloco('Professores mediadores','mediador');
   return nota+bloco('Professores formadores','formador')+bloco('Professores regentes','regente');
 }
@@ -559,9 +559,9 @@ function htmlPLista(){
   var ps=filtroProfs();
   var h='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px"><input id="p-busca" placeholder="Buscar professor" value="'+esc(S.fBusca)+'" style="padding:9px 12px;border-radius:10px;border:1px solid var(--line);min-width:240px;font:inherit">'
    +[['','Meus professores'],['conv','Convidados (outras coordenações)']].map(function(o){return '<button type="button" data-fp="'+o[0]+'" style="border:1px solid var(--line);border-radius:99px;padding:7px 14px;font:inherit;font-weight:700;cursor:pointer;'+(S.fPapel===o[0]?'background:var(--accent);color:#fff;border-color:var(--accent)':'background:#fff')+'">'+o[1]+'</button>'}).join('')+'</div>';
-  h+=secH('Pessoas','Dados pessoais e contrato (fonte: TOTVS Meu RH). NDE/Colegiado e formação ficam na ficha. Clique no nome para abrir a ficha completa.');
+  h+='<div style="display:flex;justify-content:flex-end;margin-bottom:-8px"><button type="button" data-novap="formador" class="lk" style="background:var(--accent);color:#fff;border-color:transparent;padding:8px 16px;font-size:13.5px">+ Novo professor</button></div>'+secH('Pessoas','Cadastro dos professores: dados pessoais e contrato. Clique no nome para abrir a ficha e editar. NDE/Colegiado e formação ficam na ficha.');
   h+=tabela(['Professor','Contrato','Matrícula','E-mail','Telefone','Nascimento','Admissão','Jornada '+esc(S.ano)],ps.map(function(p){var ida=idade(p.aniversario),tc=tempoCasa(p.admissao),m=membroReg(p);
-    return '<tr><td style="text-align:left">'+lnkProf(p)+'<br><small class="mut">'+papelTxt(p)+'</small>'+tagConv(p)+'</td><td style="text-align:center">'+esc(p.contrato||'—')+'</td><td style="text-align:center">'+esc(p.matricula||'—')+'</td><td>'+(p.email?'<a href="mailto:'+esc(p.email)+'">'+esc(p.email)+'</a>':'—')+'</td><td style="text-align:center;white-space:nowrap">'+esc(foneFmt(p.celular))+'</td><td style="text-align:center">'+esc(p.aniversario||'—')++'</td><td style="text-align:center">'+esc(p.admissao||'—')++'</td><td style="text-align:center">'+(ehConvidado(p)?'<span class="mut">—</span>':horResumo(p))+'</td></tr>'}));
+    return '<tr><td style="text-align:left">'+lnkProf(p)+'<br><small class="mut">'+papelTxt(p)+'</small>'+tagConv(p)+'</td><td style="text-align:center">'+esc(p.contrato||'—')+'</td><td style="text-align:center">'+esc(p.matricula||'—')+'</td><td>'+(p.email?'<a href="mailto:'+esc(p.email)+'">'+esc(p.email)+'</a>':'—')+'</td><td style="text-align:center;white-space:nowrap">'+esc(foneFmt(p.celular))+'</td><td style="text-align:center">'+esc(p.aniversario||'—')+'</td><td style="text-align:center">'+esc(p.admissao||'—')+'</td><td style="text-align:center">'+(ehConvidado(p)?'<span class="mut">—</span>':horResumo(p))+'</td></tr>'}));
   if(S.fPapel==='conv')return h;
   return h+'<div style="margin-top:22px"></div>'+htmlHor();
 }
@@ -729,9 +729,9 @@ function htmlPainel(){
 /* 2. Pessoas e jornada: dados pessoais + horário de trabalho */
 function htmlPessoas(){
   var ms=medsLista().filter(function(m){return !S.med||m.id===S.med});
-  var h=secH('Pessoas','Dados pessoais e de contrato (fonte: TOTVS Meu RH). Clique no nome para abrir a ficha completa.');
+  var h='<div style="display:flex;justify-content:flex-end;margin-bottom:-8px"><button type="button" data-novap="mediador" class="lk" style="background:var(--accent);color:#fff;border-color:transparent;padding:8px 16px;font-size:13.5px">+ Novo mediador</button></div>'+secH('Pessoas','Cadastro da equipe de mediação: dados pessoais e jornada. Clique no nome para abrir a ficha e editar.');
   h+=tabela(['Mediador','Matrícula','E-mail','Telefone','Nascimento','Admissão','Jornada '+esc(S.ano)],ms.map(function(m){var ida=idade(m.aniversario),tc=tempoCasa(m.admissao);
-    return '<tr><td style="text-align:left">'+lnkMed(m)+'</td><td style="text-align:center">'+esc(m.matricula||'—')+'</td><td>'+(m.email?'<a href="mailto:'+esc(m.email)+'">'+esc(m.email)+'</a>':'—')+'</td><td style="text-align:center;white-space:nowrap">'+esc(foneFmt(m.celular))+'</td><td style="text-align:center">'+esc(m.aniversario||'—')++'</td><td style="text-align:center">'+esc(m.admissao||'—')++'</td><td style="text-align:center">'+horResumo(m)+'</td></tr>'}));
+    return '<tr><td style="text-align:left">'+lnkMed(m)+'</td><td style="text-align:center">'+esc(m.matricula||'—')+'</td><td>'+(m.email?'<a href="mailto:'+esc(m.email)+'">'+esc(m.email)+'</a>':'—')+'</td><td style="text-align:center;white-space:nowrap">'+esc(foneFmt(m.celular))+'</td><td style="text-align:center">'+esc(m.aniversario||'—')+'</td><td style="text-align:center">'+esc(m.admissao||'—')+'</td><td style="text-align:center">'+horResumo(m)+'</td></tr>'}));
   return h+'<div style="margin-top:22px"></div>'+htmlHor();
 }
 
@@ -763,8 +763,24 @@ function linF(r,v){return '<div style="display:grid;grid-template-columns:110px 
 function cardT(t,extra){return '<div style="display:flex;align-items:center;justify-content:space-between;min-height:30px;margin-bottom:8px"><h3 style="margin:0;font-size:15px">'+t+'</h3>'+(extra||'')+'</div>'}
 function linEmail(e){return '<div style="padding:8px 0;border-bottom:1px solid var(--line)"><span class="mut" style="font-size:13px;display:block;margin-bottom:3px">E-mail</span>'+(e?'<a href="mailto:'+esc(e)+'" style="font-weight:600;font-size:13px;white-space:nowrap;display:block;overflow:hidden;text-overflow:ellipsis" title="'+esc(e)+'">'+esc(e)+'</a>':'<b>—</b>')+'</div>'}
 function cardDados(m){
-  if(S.medEdit===m.id)return '<div class="card" style="padding:16px 18px;border:2px solid var(--accent)">'+cardT('Editar dados pessoais')+[['ed-matricula','Matrícula',m.matricula],['ed-email','E-mail',m.email],['ed-celular','Telefone (com DDD)',foneFmt(m.celular)==='—'?'':foneFmt(m.celular)],['ed-aniversario','Nascimento (dd/mm/aaaa)',m.aniversario],['ed-admissao','Admissão (dd/mm/aaaa)',m.admissao]].map(function(f){return '<label style="display:block;margin-bottom:8px"><span class="mut" style="font-size:12.5px">'+f[1]+'</span><input id="'+f[0]+'" value="'+esc(f[2]||'')+'" style="display:block;width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit"></label>'}).join('')+'<div style="display:flex;gap:8px;margin-top:6px"><button type="button" data-medsalvar="'+esc(m.id)+'" class="lk" style="background:var(--accent);color:#fff;border-color:transparent">Salvar</button><button type="button" data-mededit="" class="lk">Cancelar</button></div></div>';
+  if(S.medEdit===m.id)return formPessoa(m);
+  if(false)return '<div>'+[].map(function(f){return '<label style="display:block;margin-bottom:8px"><span class="mut" style="font-size:12.5px">'+f[1]+'</span><input id="'+f[0]+'" value="'+esc(f[2]||'')+'" style="display:block;width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit"></label>'}).join('')+'<div style="display:flex;gap:8px;margin-top:6px"><button type="button" data-medsalvar="'+esc(m.id)+'" class="lk" style="background:var(--accent);color:#fff;border-color:transparent">Salvar</button><button type="button" data-mededit="" class="lk">Cancelar</button></div></div>';
   return '<div class="card" style="padding:16px 18px">'+cardT('Dados pessoais','<button type="button" data-mededit="'+esc(m.id)+'" class="lk">✎ Editar</button>')+linF('Matrícula',esc(m.matricula||'—'))+linEmail(m.email)+linF('Telefone',esc(foneFmt(m.celular)))+linF('Nascimento',esc(m.aniversario||'—'))+linF('Admissão',esc(m.admissao||'—'))+'</div>'}
+
+function formPessoa(m){var novo=!m.id,prof=m.papel!=='mediador';
+  var campo=function(id,rot,val,extra){return '<label style="display:block;margin-bottom:8px"><span class="mut" style="font-size:12.5px">'+rot+'</span><input id="'+id+'" value="'+esc(val==null?'':val)+'" '+(extra||'')+' style="display:block;width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit"></label>'};
+  var h='<div class="card" style="padding:16px 18px;border:2px solid var(--accent)'+(novo?';max-width:640px':'')+'">'+cardT(novo?(prof?'Novo professor':'Novo mediador'):'Editar cadastro')
+   +campo('ed-nome','Nome completo',m.nome)
+   +'<label style="display:block;margin-bottom:8px"><span class="mut" style="font-size:12.5px">Papel</span><select id="ed-papel" style="display:block;width:100%;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit">'+[['formador','Professor formador'],['regente','Professor regente'],['mediador','Professor mediador']].map(function(o){return '<option value="'+o[0]+'"'+(m.papel===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label>'
+   +campo('ed-matricula','Matrícula',m.matricula)+campo('ed-email','E-mail',m.email,'type="email"')+campo('ed-celular','Telefone (com DDD)',foneFmt(m.celular)==='—'?'':foneFmt(m.celular))
+   +campo('ed-aniversario','Nascimento (dd/mm/aaaa)',m.aniversario)+campo('ed-admissao','Admissão (dd/mm/aaaa)',m.admissao)
+   +(prof?'<div style="border-top:1px solid var(--line);margin:10px 0 8px;padding-top:10px"><b style="font-size:13px">Contrato</b></div>'+campo('ed-contrato','Modelo de contrato (ex.: professor EAD 40, regente 40)',m.contrato,'list="dl-ct"')+'<datalist id="dl-ct"><option value="regente 40"><option value="regente 12"><option value="professor EAD 40"><option value="professor EAD 20"></datalist>'
+     +campo('ed-aulasct','Aulas previstas no contrato',m.aulasContrato,'type="number" min="0"')+campo('ed-aulasmin','Máximo de aulas comigo (vazio = sem limite)',m.aulasMinhaCoord,'type="number" min="0"')
+     +'<label style="display:flex;gap:10px;align-items:center;justify-content:flex-start;margin:6px 0 8px"><input type="checkbox" style="width:18px;height:18px;flex:none;margin:0" id="ed-externo"'+(m.externo?' checked':'')+'> <span>Professor de outra coordenação (convidado)</span></label>':'')
+   +'<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button type="button" data-medsalvar="'+esc(m.id||'__novo__')+'" class="lk" style="background:var(--accent);color:#fff;border-color:transparent">Salvar</button><button type="button" data-mededit="" class="lk">Cancelar</button>'
+   +(novo?'':'<a href="gestao-docente.html#pessoa='+esc(m.id)+'" class="lk" style="margin-left:auto;color:var(--bad);text-decoration:none" title="A exclusão apaga também alocações e entregas e é feita na Gestão das Entregas">Excluir cadastro…</a>')+'</div></div>';
+  return h}
+function novaPessoa(papel){S.medEdit='__novo__';S.novoPapel=papel;render();window.scrollTo(0,0)}
 function cardJornada(m){var x=horDe(m);
   return '<div class="card" style="padding:16px 18px">'+cardT('Jornada de trabalho · '+esc(S.ano))+(x?linF('Modalidade',esc(x.modalidade||'—'))+linF('Carga exigida',x.carga?esc(x.carga)+'h':'—')+linF('Na Unicesumar',hmH(totSemana(x)))+DIAS_H.map(function(d){var v=(x.dias||{})[d[0]]||{},t=v.periodos?Object.keys(v.periodos).filter(function(k){return v.periodos[k]}).join(', '):(v.entrada?esc(v.entrada)+'–'+esc(v.saida||''):'—');return linF(d[1],t||'—')}).join(''):'<p class="mut">Ainda não informou a jornada. Envie o link pela aba '+(S.area==='prof'?'Pessoas e jornada':'Pessoas e jornada')+'.</p>')+'</div>'}
 function cardProjetos(m){return '<div class="card" style="padding:16px 18px">'+cardT('Projetos')+chipsProj(m)+'<p class="mut" style="font-size:12.5px;margin-top:8px">Para alterar, use a aba Projetos.</p></div>'}
@@ -780,11 +796,17 @@ function htmlFichaMed(id){
    +'<div style="margin-top:8px">Atividades vencidas: <b>'+an.dev+'</b> · feitas: <b>'+an.ok+'</b>'+(an.pend?' · <span class="pill bad">'+an.pend+' pendentes</span>':'')+'</div></div>'
    +cardProjetos(m)+'</div>';
 }
-function salvarDadosMed(mid){var p=(S.gd.pessoas||{})[mid];if(!p)return;var v=function(i){var e=document.getElementById(i);return e?e.value.trim():''};
-  var dt=/^\d{2}\/\d{2}\/\d{4}$/,an=v('ed-aniversario'),ad=v('ed-admissao');
+function salvarDadosMed(mid){var novo=mid==='__novo__',p=novo?{}:(S.gd.pessoas||{})[mid];if(!p)return;var v=function(i){var e=document.getElementById(i);return e?e.value.trim():''};
+  var dt=/^\d{2}\/\d{2}\/\d{4}$/,an=v('ed-aniversario'),ad=v('ed-admissao'),nome=v('ed-nome'),papel=v('ed-papel')||p.papel,cel=v('ed-celular').replace(/\D/g,''),em=v('ed-email');
+  if(!nome){toast('Informe o nome.',true);return}
+  if(em&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){toast('E-mail inválido.',true);return}
+  if(cel&&(cel.length<10||cel.length>11)){toast('Telefone com DDD: 10 ou 11 dígitos.',true);return}
   if(an&&!dt.test(an)){toast('Nascimento no formato dd/mm/aaaa.',true);return}if(ad&&!dt.test(ad)){toast('Admissão no formato dd/mm/aaaa.',true);return}
-  var doc=Object.assign({},p);delete doc.id;doc.matricula=v('ed-matricula');doc.email=v('ed-email');doc.celular=v('ed-celular').replace(/\D/g,'');doc.aniversario=an;doc.admissao=ad;
-  GFI.api('set',{app:'gd',col:'pessoas',id:mid,data:doc}).then(function(){Object.assign(p,doc);S.medEdit='';toast('Dados de '+p.nome.split(' ')[0]+' salvos.');render()}).catch(function(e){toast('Não foi possível salvar: '+((e&&e.message)||e),true)})}
+  if(!novo&&p.papel!==papel&&(p.papel==='mediador'||papel==='mediador')){toast('Para trocar entre mediador e professor, use a Gestão das Entregas (há vínculos a revisar).',true);return}
+  var doc=Object.assign({mediadorIds:[]},p);delete doc.id;doc.nome=nome;doc.papel=papel;doc.matricula=v('ed-matricula');doc.email=em||null;doc.celular=cel||null;doc.aniversario=an;doc.admissao=ad;
+  if(papel!=='mediador'){var n1=v('ed-aulasct'),n2=v('ed-aulasmin');doc.contrato=v('ed-contrato')||null;doc.aulasContrato=n1===''?null:Number(n1);doc.aulasMinhaCoord=n2===''?null:Number(n2);var ext=document.getElementById('ed-externo');if(ext&&ext.checked)doc.externo=true;else delete doc.externo}
+  var id=novo?('p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)):mid;
+  GFI.api('set',{app:'gd',col:'pessoas',id:id,data:doc}).then(function(){S.gd.pessoas=S.gd.pessoas||{};S.gd.pessoas[id]=Object.assign({id:id},doc);S.medEdit='';toast(novo?'Cadastro criado.':'Cadastro de '+nome.split(' ')[0]+' salvo.');if(novo){if(papel==='mediador')S.medFicha=id;else S.ficha=id}render()}).catch(function(e){toast('Não foi possível salvar: '+((e&&e.message)||e),true)})}
 function salvarProjetos(mid){var p=(S.gd.pessoas||{})[mid];if(!p)return;var l=[].slice.call(document.querySelectorAll('.pj-ck[data-m="'+mid+'"]:checked:not(:disabled)')).map(function(c){return c.value});
   var doc=Object.assign({},p);delete doc.id;doc.projetos=l;GFI.api('set',{app:'gd',col:'pessoas',id:mid,data:doc}).then(function(){p.projetos=l;toast('Projetos de '+p.nome.split(' ')[0]+' salvos.');render()}).catch(function(e){toast('Não foi possível salvar: '+((e&&e.message)||e),true)})}
 document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('button');if(!b)return;
@@ -792,6 +814,7 @@ document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.targe
   else if(b.dataset.pjsalvar){salvarProjetos(b.dataset.pjsalvar)}
   else if(b.hasAttribute('data-mededit')){S.medEdit=b.getAttribute('data-mededit');render()}
   else if(b.dataset.medsalvar){salvarDadosMed(b.dataset.medsalvar)}
+  else if(b.dataset.novap){novaPessoa(b.dataset.novap)}
   else if(b.dataset.pjnovo){var i=document.getElementById('pj-novo'),n=(i&&i.value||'').trim();if(!n)return;if(PROJ_PADRAO.indexOf(n)<0)PROJ_PADRAO.push(n);render()}});
 
 function htmlEscolha(){
@@ -817,6 +840,7 @@ function render(){
   var TIT={pvis:'Painel',plista:S.ficha?'Ficha do professor':'Pessoas e jornada',pcarga:'Alocações e carga',pent:'Entregas',pproj:'Projetos'};
   var fm=document.querySelector('label[for="f-mod"]');if(fm)fm.style.display=(S.area!=='prof'&&(S.tab==='pessoas'||S.tab==='proj'))?'none':'';
   var barra=S.area==='prof'?'<div id="rel-cab"><h1>Gestão Docente · '+esc(TIT[S.tab]||'')+'</h1><p>Professores formadores e regentes · emitido em '+br(hoje())+'</p></div><div class="acoes-prof" style="display:flex;justify-content:flex-end;gap:10px;margin-bottom:10px"><button class="btn-redondo" type="button" data-oc="novo" aria-label="Incluir disciplina de outra coordenação" title="Incluir disciplina de outra coordenação"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button class="btn-redondo" type="button" data-imprimir="1" aria-label="Gerar relatório em PDF" title="Gerar relatório em PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5"/><path d="M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M7 14h10v7H7z"/></svg></button></div>'+((S.editCoord&&!S.ficha)?htmlFormCoord(''):''):'';
+  if(S.medEdit==='__novo__'){$('#view').innerHTML='<button type="button" data-mededit="" class="lk" style="margin:6px 0 12px">← Voltar</button>'+formPessoa({papel:S.novoPapel||'formador'});return}
   if(S.area==='med'&&S.medFicha){$('#view').innerHTML=htmlFichaMed(S.medFicha);return}
   $('#view').innerHTML=barra+{geral:htmlPainel,pessoas:htmlPessoas,aloc:htmlAloc,proj:htmlProjetos,plan:htmlPlan,sem:htmlSem,comp:htmlComp,equipe:htmlEquipe,hor:htmlHor,pvis:htmlPVis,plista:htmlPLista,pcarga:htmlPCarga,pent:htmlPEnt,pproj:htmlProjetos}[S.tab]();
 }
