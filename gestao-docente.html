@@ -621,7 +621,7 @@ tr.dist-row[hidden]{display:none}
 .mo-g{display:grid;grid-template-columns:150px 110px repeat(10,minmax(54px,1fr));grid-template-rows:auto minmax(56px,auto) minmax(56px,auto) 50px;gap:6px;overflow-x:auto}
 .mo-sh{background:#B8E6FA;color:#0B1F4D;border-radius:6px;text-align:center;padding:6px 2px;display:flex;flex-direction:column}.mo-sh b{font-size:15px}.mo-sh small{font-size:10.5px;opacity:.8;white-space:nowrap}
 .mo-sh.at{background:#0F6E7A;color:#fff;box-shadow:0 4px 12px -4px rgba(15,110,122,.6)}.mo-sh.ok,.mo-c.ok{opacity:.45}
-.mo-c{display:grid;place-items:center;border-radius:8px;min-width:0}.mo-dl{display:flex;flex-direction:column;gap:3px;width:100%;padding:4px 0}.mo-dl span{display:block;font-size:10.5px;line-height:1.2;background:#E3ECF7;color:#243B5A;border-radius:6px;padding:3px 5px;text-align:center;overflow-wrap:anywhere}.mo-c.at{background:#E6F4F4}
+.mo-c{display:grid;place-items:center;border-radius:8px;min-width:0}.mo-dl{display:flex;flex-direction:column;gap:3px;width:100%;padding:4px 0}.mo-dl span em{display:block;font-style:normal;font-weight:700;color:#0E6E7A;margin-top:2px}.mo-dl span{display:block;font-size:10.5px;line-height:1.2;background:#E3ECF7;color:#243B5A;border-radius:6px;padding:3px 5px;text-align:center;overflow-wrap:anywhere}.mo-c.at{background:#E6F4F4}
 .mo-av{grid-row:span 2;background:#0B1F4D;color:#fff;border-radius:10px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:8px;gap:6px}.mo-av b{font-size:14px;line-height:1.2}.mo-av small{font-size:11px;opacity:.9}
 .mo-d{border-radius:8px;display:grid;place-items:center;text-align:center;font-weight:800;font-size:12px;color:#fff;padding:4px}.mo-d.d1{background:#C9C9C9}.mo-d.d2{background:#8A8A8A}
 .mo-pv{grid-column:span 2;background:#7A3DB8;color:#fff;border-radius:10px;display:grid;place-items:center;text-align:center;font-weight:800;font-size:12.5px;padding:6px}
@@ -1189,7 +1189,8 @@ function htmlLinhaMod(){
   var D=S.data.disciplinas,A=S.data.alocacoes,comAloc={};Object.keys(A).forEach(function(k){comAloc[A[k].disciplinaId]=1});
   var lista=function(ord){var vis={};return Object.keys(D).map(function(k){return Object.assign({_id:k},D[k])}).filter(function(d){return d.modulo===cur.m&&String(d.ordem)===String(ord)&&comAloc[d._id]&&!semAoVivo(d)}).filter(function(d){var c=chaveDisc(d.nome||'');if(vis[c])return false;vis[c]=1;return true}).sort(function(a,b){return natural(a.nome,b.nome)})};
   var L1=lista(1),L2=lista(2);
-  var cel=function(L,rot){return L.length?'<div class="mo-dl" title="'+rot+' · aula ao vivo">'+L.map(function(d){return '<span>'+esc(d.nome)+'</span>'}).join('')+'</div>':'<span class="mo-i" title="'+rot+' · aula ao vivo">'+ico+'</span>'};
+  var HR={'Disciplina 01':'19h às 20h30','Disciplina 02':'20h40 às 22h10'};
+  var cel=function(L,rot){return L.length?'<div class="mo-dl" title="'+rot+' · aula ao vivo · '+HR[rot]+'">'+L.map(function(d){return '<span>'+esc(d.nome)+'<em>'+HR[rot]+'</em></span>'}).join('')+'</div>':'<span class="mo-i" title="'+rot+' · aula ao vivo">'+ico+'</span>'};
   var cab='',l1='',l2='',l3='';for(var s=1;s<=10;s++){var si=isoAdd(cur.ini,(s-1)*7),sf=isoAdd(si,s>8?5:4),c=(n===s?' at':'')+(n>s?' ok':'');
     cab+='<div class="mo-sh'+c+'"><b>S'+s+'</b><small>'+fmtBR(si).slice(0,5)+' a '+fmtBR(sf).slice(0,5)+'</small></div>';
     l1+='<div class="mo-c'+c+'">'+(s<=8&&s%2?cel(L1,'Disciplina 01'):'')+'</div>';
