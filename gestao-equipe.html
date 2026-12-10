@@ -216,7 +216,7 @@ dialog::backdrop{background:rgba(25,21,39,.55)}
 .esc-card:hover{transform:translateY(-3px)}.esc-card h2{margin:0;font:800 22px Manrope,sans-serif}.esc-card p{margin:0;color:var(--muted)}
 .esc-ico{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center}.esc-ico svg{width:28px;height:28px}
 .esc-go{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:12px;font-weight:700}
-@media print{#p-busca,button[data-fp],.wrap-top,.status-line,.acoes-prof,.toast,button[data-oc],button[data-ficha=""]{display:none!important}body{background:#fff!important}.card,.tw{box-shadow:none!important;break-inside:avoid}.tw{overflow:visible!important}#rel-cab{display:block!important}}
+@media print{#p-busca,button[data-fp],.wrap-top,.status-line,.acoes-prof,.toast,button[data-oc],button[data-ficha=""]{display:none!important}body{background:#fff!important}.card,.tw{box-shadow:none!important}tr{break-inside:avoid}@page{size:A4;margin:8mm}.tw{overflow:visible!important}#rel-cab{display:block!important}}
 #rel-cab{display:none;margin-bottom:12px}#rel-cab h1{font:800 20px Manrope,sans-serif;margin:0}#rel-cab p{margin:2px 0 0;color:#555}
 .lista-at{columns:2;column-gap:28px;margin:0;padding-left:18px}.lista-at li{break-inside:avoid;margin:0 0 6px}
 @media (max-width:760px){.wk{grid-template-columns:repeat(5,1fr)}.lista-at{columns:1}}
@@ -845,7 +845,7 @@ document.addEventListener('click',function(ev){
   var b=ev.target.closest('button');if(!b)return;
   if(b.hasAttribute('data-area')){S.area=b.dataset.area;S.tab=S.area==='prof'?'pvis':'geral';S.ficha='';try{history.replaceState(null,'',S.area?'#'+S.area:location.pathname)}catch(e){}render();window.scrollTo(0,0)}
   else if(b.dataset.tab){S.tab=b.dataset.tab;S.medFicha='';render()}
-  else if(b.dataset.imprimir){var t0=document.title;document.title='Gestão Docente - relatório '+br(hoje()).replace(/\//g,'-');window.print();setTimeout(function(){document.title=t0},500)}
+  else if(b.dataset.imprimir){var t0=document.title;document.title='Gestão Docente - relatório '+br(hoje()).replace(/\//g,'-');imprimirUmaPagina();setTimeout(function(){document.title=t0},500)}
   else if(b.dataset.oc){var o=b.dataset.oc;if(o==='novo')S.editCoord='novo';else if(o==='editar')S.editCoord=b.dataset.id;else if(o==='cancelar')S.editCoord='';else if(o==='salvar'){salvarFormCoord(b.dataset.pid);return}else if(o==='excluir'){excluirCoord(b.dataset.id,b);return}render();var f=document.getElementById('oc-curso');if(f)f.focus()}
   else if(b.dataset.ficha!==undefined){S.editCoord='';S.ficha=b.dataset.ficha;if(S.ficha)S.tab='plista';render();window.scrollTo(0,0)}
   else if(b.dataset.fp!==undefined){S.fPapel=b.dataset.fp;render()}
@@ -886,4 +886,16 @@ function iniciar(){
 }
 iniciar();
 })();
+
+// cabe o relatório numa única folha A4: mede a altura na largura da folha e reduz o zoom se precisar
+function imprimirUmaPagina(){
+  var B=document.body,W=720,H=1000,z=1,i,st=document.createElement('style');
+  st.textContent='.wrap-top,.status-line,.acoes-prof,.toast,#p-busca{display:none!important}#rel-cab{display:block!important}';
+  document.head.appendChild(st);
+  var w0=B.style.width,z0=B.style.zoom;
+  for(i=0;i<4;i++){B.style.zoom=1;B.style.width=(W/z)+'px';var h=B.scrollHeight;var nz=Math.min(1,H/h);if(Math.abs(nz-z)<0.01){z=nz;break}z=nz}
+  B.style.width=(W/z)+'px';B.style.zoom=z;st.remove();
+  var volta=function(){B.style.width=w0;B.style.zoom=z0;window.removeEventListener('afterprint',volta)};
+  window.addEventListener('afterprint',volta);window.print();setTimeout(volta,1500);
+}
 </script>
