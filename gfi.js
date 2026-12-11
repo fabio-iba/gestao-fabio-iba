@@ -19,6 +19,13 @@
     try { localStorage.setItem(KEY_LS, m[1]); localStorage.setItem('gfi_leitor', '1'); } catch (e) {}
     try { history.replaceState(null, '', location.pathname); } catch (e) {}
   })();
+  // link de edição (#editor=CODIGO): guarda o código e sai do modo somente leitura
+  (function () {
+    var m = /[#?&]editor=([A-Za-z0-9]{10,40})/.exec((location.hash || '') + '&' + (location.search || ''));
+    if (!m) return;
+    try { localStorage.setItem(KEY_LS, m[1]); localStorage.removeItem('gfi_leitor'); } catch (e) {}
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  })();
   var LEITOR = (function () { try { return localStorage.getItem('gfi_leitor') === '1'; } catch (e) { return false; } })();
   var LEITURA_OK = { ping: 1, listMany: 1, resultado: 1, arquivo: 1, driveSearch: 1, driveText: 1, driveDownload: 1 };
   if (LEITOR) {
@@ -401,6 +408,20 @@
   // coordenador entra para editar uma página pública
   function entrar() { var k = window.prompt('Chave de acesso do coordenador (propriedade CHAVE do Apps Script):'); if (k && String(k).trim()) { lsSet(KEY_LS, String(k).trim()); try { localStorage.removeItem('gfi_leitor'); } catch (e) {} location.reload(); } }
   function sair() { try { localStorage.removeItem(KEY_LS); localStorage.removeItem('gfi_leitor'); } catch (e) {} location.reload(); }
+  if (/#link-editor/.test(location.hash || '') && !LEITOR) {
+    setTimeout(function () {
+      api('linkEditor', {}).then(function (t) {
+        var u = location.origin + location.pathname + '#editor=' + t;
+        var d = document.createElement('div');
+        d.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:99999;display:grid;place-items:center;font:14px system-ui,sans-serif';
+        d.innerHTML = '<div style="background:#fff;border-radius:16px;padding:22px;max-width:560px;width:92%"><b style="font-size:16px">Link de edição</b><p style="color:#475569">Envie este link para quem deve editar a Gestão das Entregas e a Gestão Docente. Quem abrir verá os mesmos dados que você e poderá alterar, sem acesso aos outros painéis.</p><input readonly style="width:100%;padding:10px;border:1px solid #CBD5E1;border-radius:10px;font:13px monospace"><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button data-c style="border:0;background:#0F6E7A;color:#fff;border-radius:999px;padding:8px 16px;font-weight:700;cursor:pointer">Copiar</button><button data-f style="border:1px solid #CBD5E1;background:#fff;border-radius:999px;padding:8px 16px;font-weight:700;cursor:pointer">Fechar</button></div></div>';
+        d.querySelector('input').value = u;
+        d.querySelector('[data-c]').onclick = function () { var i = d.querySelector('input'); i.select(); try { navigator.clipboard.writeText(u); } catch (e) { document.execCommand('copy'); } this.textContent = 'Copiado!'; };
+        d.querySelector('[data-f]').onclick = function () { d.remove(); try { history.replaceState(null, '', location.pathname); } catch (e) {} };
+        document.body.appendChild(d);
+      }).catch(function (e) { alert('Não foi possível gerar o link: ' + (e && e.message)); });
+    }, 1200);
+  }
   window.GFI = { entrar: entrar, sair: sair, temChave: function () { return !!lsGet(KEY_LS); }, leitor: function () { return LEITOR; }, api: api, trocarChave: trocarChave, imgUrl: imgUrl, db: db };
 })();
 

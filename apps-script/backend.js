@@ -18,7 +18,7 @@ function doGet(e) {
   if (req.op === 'resultado') {
     // resultado de um pedido grande enviado antes por POST (rid)
     var pm = /^([\w-]+)\.([a-z0-9]+)$/i.exec(String(req.portal || ''));
-    if (req.key !== PROPS.getProperty('CHAVE') && !(req.key && (req.key === tokenCopia('leitor') || Object.keys(COPIAS).some(function (c) { return req.key === tokenCopia(c); }))) && !(pm && codProf(pm[1]) === pm[2].toLowerCase())) res = { ok: false, code: 'not_granted', message: 'Chave de acesso incorreta.' };
+    if (req.key !== PROPS.getProperty('CHAVE') && !(req.key && (req.key === tokenCopia('leitor') || req.key === tokenCopia('editor') || Object.keys(COPIAS).some(function (c) { return req.key === tokenCopia(c); }))) && !(pm && codProf(pm[1]) === pm[2].toLowerCase())) res = { ok: false, code: 'not_granted', message: 'Chave de acesso incorreta.' };
     else { var t = CacheService.getScriptCache().get('rid_' + req.rid); res = t ? JSON.parse(t) : { ok: false, code: 'pending', message: 'Aguardando.' }; }
   } else res = tratar(req);
   return responder(res, cb);
@@ -45,6 +45,7 @@ function tratar(req) {
     if (!chave) return { ok: false, code: 'not_configured', message: 'Defina a propriedade CHAVE no Apps Script.' };
     if (req.key !== chave) {
       if (req.key && req.key === tokenCopia('leitor')) return tratarLeitor(req);
+      if (req.key && req.key === tokenCopia('editor')) return tratarEditor(req, chave);
       var copia = acessoCopia(req);
       if (copia) return copia;
       if (req.op === 'entrarProjeto') return entrarProjeto(req);
@@ -57,6 +58,7 @@ function tratar(req) {
     var op = req.op;
     if (op === 'ping') return { ok: true };
     if (op === 'linkLeitor') return { ok: true, data: tokenCopia('leitor') };
+    if (op === 'linkEditor') return { ok: true, data: tokenCopia('editor') };
     if (op === 'linkCopia') { if (!COPIAS[req.copia]) return { ok: false, code: 'invalid_argument', message: 'Cópia desconhecida.' }; return { ok: true, data: tokenCopia(req.copia) }; }
     // escolhas enviadas pelo link do professor, mesmo quando o navegador já tem a chave da coordenação
     if (op === 'escolhas') {
@@ -499,6 +501,22 @@ function acessoCopia(req) {
 /* ---------- Link de visualização (espelho somente leitura, ex.: Nayara) ----------
  * Código derivado da CHAVE: vê tudo o que o coordenador vê, mas nenhuma gravação é aceita.
  * Responde 'read_only' (e não 'not_granted') para o navegador não apagar o acesso guardado. */
+/* ---------- Link de edição (ex.: Nayara): vê tudo e grava só nos painéis de professores (app gd) ---------- */
+var EDITOR_APPS = { gd: 1, gdoc: 1 };
+function tratarEditor(req, chave) {
+  var op = req.op, ler = { ping: 1, listMany: 1, arquivo: 1, driveSearch: 1, driveText: 1, driveDownload: 1 };
+  if (op === 'ping') return { ok: true, data: { editor: true } };
+  if (ler[op]) { var r1 = Object.assign({}, req, { key: chave }); return tratar(r1); }
+  if (op === 'set' || op === 'update' || op === 'delete') {
+    if (!EDITOR_APPS[req.app]) return { ok: false, code: 'read_only', message: 'Este acesso só pode editar a Gestão das Entregas e a Gestão Docente.' };
+    return tratar(Object.assign({}, req, { key: chave }));
+  }
+  if (op === 'batch') {
+    if ((req.ops || []).some(function (o) { return !EDITOR_APPS[o.app || req.app]; })) return { ok: false, code: 'read_only', message: 'Este acesso só pode editar a Gestão das Entregas e a Gestão Docente.' };
+    return tratar(Object.assign({}, req, { key: chave }));
+  }
+  return { ok: false, code: 'read_only', message: 'Operação não permitida para este acesso.' };
+}
 function tratarLeitor(req) {
   try {
     var op = req.op;
