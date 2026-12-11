@@ -515,7 +515,9 @@ function tratarEditor(req, chave) {
     if ((req.ops || []).some(function (o) { return !EDITOR_APPS[o.app || req.app]; })) return { ok: false, code: 'read_only', message: 'Este acesso só pode editar a Gestão das Entregas e a Gestão Docente.' };
     return tratar(Object.assign({}, req, { key: chave }));
   }
-  return { ok: false, code: 'read_only', message: 'Operação não permitida para este acesso.' };
+  if (/^link/.test(String(op || ''))) return { ok: false, code: 'read_only', message: 'Operação não permitida para este acesso.' };
+  // demais operações (e-mails, escolha de disciplinas, anexos, Drive, IA) funcionam como para o coordenador
+  return tratar(Object.assign({}, req, { key: chave }));
 }
 function tratarLeitor(req) {
   try {
