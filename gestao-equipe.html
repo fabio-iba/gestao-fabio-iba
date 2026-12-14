@@ -674,7 +674,7 @@ function emailRelatorio(){
     if(el.id==='rel-cab')return;
     if(/^H[1-4]$/.test(t)){L.push('','== '+lim(el.textContent).toUpperCase()+' ==');return}
     if(t==='TABLE'){var hs=[].map.call(el.querySelectorAll('thead th'),function(x){return lim(x.textContent)});
-      [].forEach.call(el.querySelectorAll('tbody tr'),function(tr){var cs=[].map.call(tr.children,function(td,i){var cl=td.cloneNode(true);[].forEach.call(cl.querySelectorAll('button,a[href^="mailto"]'),function(x){x.remove()});var v=lim(cl.textContent);return v?(hs[i]?hs[i]+': ':'')+v:''}).filter(Boolean);if(cs.length)L.push('• '+cs.join(' | '))});return}
+      [].forEach.call(el.querySelectorAll('tbody tr'),function(tr){var cs=[].map.call(tr.children,function(td,i){var v=lim(String(td.innerText||'').replace(/\b(Avisar coordenador|Editar|Excluir|Ver ficha)\b/g,''));return v?(hs[i]?hs[i]+': ':'')+v:''}).filter(Boolean);if(cs.length)L.push('• '+cs.join(' | '))});return}
     if(t==='P'&&!el.closest('table')){var v=lim(el.textContent);if(v)L.push(v);return}
     if(el.classList&&(el.classList.contains('kpi')||el.classList.contains('lin')||el.classList.contains('linha'))&&!el.querySelector('table')){var v2=lim(el.innerText);if(v2){L.push('- '+v2);return}}
     [].forEach.call(el.children,walk);
