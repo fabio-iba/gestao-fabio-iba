@@ -216,7 +216,7 @@ dialog::backdrop{background:rgba(25,21,39,.55)}
 .esc-card:hover{transform:translateY(-3px)}.esc-card h2{margin:0;font:800 22px Manrope,sans-serif}.esc-card p{margin:0;color:var(--muted)}
 .esc-ico{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center}.esc-ico svg{width:28px;height:28px}
 .esc-go{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:12px;font-weight:700}
-@media print{#p-busca,button[data-fp],.wrap-top,.status-line,.acoes-prof,.toast,button[data-oc],button[data-ficha=""]{display:none!important}body{background:#fff!important}.card,.tw{box-shadow:none!important}tr{break-inside:avoid}@page{size:A4;margin:8mm}.tw{overflow:visible!important}#rel-cab{display:block!important}}
+@media print{#p-busca,button[data-fp],.wrap-top,.status-line,.acoes-prof,.toast,button[data-oc],button[data-ficha=""]{display:none!important}body{background:#fff!important}.card,.tw{box-shadow:none!important}tr{break-inside:avoid}h2,h3{break-after:avoid}.card,.tw{break-inside:auto}@page{size:A4;margin:8mm}.tw{overflow:visible!important}#rel-cab{display:block!important}}
 #rel-cab{display:none;margin-bottom:12px}#rel-cab h1{font:800 20px Manrope,sans-serif;margin:0}#rel-cab p{margin:2px 0 0;color:#555}
 .lista-at{columns:2;column-gap:28px;margin:0;padding-left:18px}.lista-at li{break-inside:avoid;margin:0 0 6px}
 @media (max-width:760px){.wk{grid-template-columns:repeat(5,1fr)}.lista-at{columns:1}}
@@ -662,30 +662,26 @@ function datasEmp(c){var G=S.gd.gradeEntregas||{},n=String(c.modulo||'').replace
   if(!ini)return [];var sem=Number(c.ordem)===2?[2,4,6,8]:Number(c.ordem)===1?[1,3,5,7]:[1,2,3,4,5,6,7,8],off={sem2:0,sem3:1,sem4:2,sem5:3,sem6:4},out=[];
   sem.forEach(function(w){(c.diasSemana||[]).forEach(function(k){if(off[k]!=null)out.push(isoAdd(ini,(w-1)*7+off[k]))})});return out.sort()}
 function txtDatas(c,curto){var ds=datasEmp(c);return ds.length?ds.map(function(d){return curto?br(d).slice(0,5):br(d)}).join(curto?' · ':', '):''}
-// encaminha por e-mail o mesmo conteúdo do relatório em PDF (texto por seções; tabelas como "coluna: valor")
+// e-mail de apresentação das alocações (o PDF do relatório vai anexado pelo coordenador)
 function emailRelatorio(){
-  var main=document.getElementById('main');if(!main)return;
-  var lim=function(t){return String(t||'').replace(/\s+/g,' ').trim()},L=[],ign='.acoes-prof,.wrap-top,button,script,style,[hidden]';
-  var tit=lim((document.querySelector('#rel-cab h1')||{}).textContent)||'Gestão Docente';
-  function vis(el){return el.offsetParent!==null||el.tagName==='TABLE'}
-  function walk(el){
-    if(el.nodeType!==1||el.matches(ign)||!vis(el))return;
-    var t=el.tagName;
-    if(el.id==='rel-cab')return;
-    if(/^H[1-4]$/.test(t)){L.push('','== '+lim(el.textContent).toUpperCase()+' ==');return}
-    if(t==='TABLE'){var hs=[].map.call(el.querySelectorAll('thead th'),function(x){return lim(x.textContent)});
-      [].forEach.call(el.querySelectorAll('tbody tr'),function(tr){var cs=[].map.call(tr.children,function(td,i){var v=lim(String(td.innerText||'').replace(/\b(Avisar coordenador|Editar|Excluir|Ver ficha)\b/g,''));return v?(hs[i]?hs[i]+': ':'')+v:''}).filter(Boolean);if(cs.length)L.push('• '+cs.join(' | '))});return}
-    if(t==='P'&&!el.closest('table')){var v=lim(el.textContent);if(v)L.push(v);return}
-    if(el.classList&&(el.classList.contains('kpi')||el.classList.contains('lin')||el.classList.contains('linha'))&&!el.querySelector('table')){var v2=lim(el.innerText);if(v2){L.push('- '+v2);return}}
-    [].forEach.call(el.children,walk);
+  var D=S.gd.disciplinas||{},P=S.gd.pessoas||{},prof=S.ficha?P[S.ficha]:null;
+  var assin='\n\nAtenciosamente,\nProf. Fabio Luiz Iba\nCoordenador de Curso EAD\n44 99861-3528\nfabio.iba@unicesumar.edu.br';
+  var corpo,assunto,para='';
+  if(prof){
+    var als=alocsDe(prof.id).map(function(a){return {a:a,d:D[a.disciplinaId]||{}}}).sort(function(x,y){return String(x.d.modulo).localeCompare(String(y.d.modulo))||(x.d.ordem||0)-(y.d.ordem||0)});
+    var lin=als.map(function(x){var dias=(x.a.diasSemana||[]).map(function(k){return (DIAS[k]||k)+' feira'}).join(', ');return '• '+(x.d.modulo||'')+' · '+(x.d.nome||'')+(x.d.hora?' · '+x.d.hora:'')+(dias?' · '+dias:'')});
+    var emp=coordsDe(prof.id).filter(function(c){return c.natureza==='emprestimo'}).map(function(c){return '• '+(c.modulo||'')+' · '+(c.disciplina||'')+' ('+(c.curso||'outro curso')+', coordenação '+(c.coordenador||'')+')'});
+    corpo='Olá, '+String(prof.nome||'').split(' ')[0]+'!\n\nSegue em anexo o relatório com as suas alocações de disciplinas, com módulos, dias da semana, datas das aulas e carga horária.\n\n'
+      +(lin.length?'Em resumo, você está alocado(a) em:\n'+lin.join('\n')+'\n':'')
+      +(emp.length?'\nTambém atuará, por empréstimo, em:\n'+emp.join('\n')+'\nNessas disciplinas, as orientações e entregas ficam com a coordenação do curso.\n':'')
+      +'\nPeço que confira as informações e me avise caso encontre alguma divergência ou tenha alguma dúvida.'+assin;
+    assunto='Suas alocações de disciplinas · '+br(hoje());para=prof.email||'';
+  }else{
+    corpo='Olá!\n\nSegue em anexo o relatório de alocações de disciplinas e carga horária dos professores, emitido em '+br(hoje())+'.\n\nPeço que confira as informações e me avise caso encontre alguma divergência.'+assin;
+    assunto='Relatório de alocações · '+br(hoje());
   }
-  walk(main);
-  var sub=(document.querySelector('#rel-cab p')||{}).textContent||'';
-  var corpo='Olá,\n\nSegue o relatório "'+tit+'" ('+lim(sub)+').\n'+L.join('\n').replace(/\n{3,}/g,'\n\n')+'\n\nAtenciosamente,\nProf. Fabio Luiz Iba\nCoordenador de Curso EAD\n44 99861-3528\nfabio.iba@unicesumar.edu.br';
-  var assunto=tit+' · '+br(hoje());
-  try{navigator.clipboard.writeText(corpo).catch(function(){})}catch(e){}
-  var a=document.createElement('a');a.href='mailto:?subject='+encodeURIComponent(assunto)+'&body='+encodeURIComponent(corpo);a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
-  toast('O Outlook foi aberto com o relatório no corpo do e-mail. Se o texto aparecer cortado, apague o corpo e cole com Ctrl + V: o relatório completo também foi copiado.');
+  var a=document.createElement('a');a.href='mailto:'+encodeURIComponent(para)+'?subject='+encodeURIComponent(assunto)+'&body='+encodeURIComponent(corpo);a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
+  toast('O Outlook foi aberto com o texto de apresentação. Gere o PDF pelo botão de imprimir e anexe na mensagem.');
 }
 function aulasForm(){var n=document.querySelectorAll('.oc-dia:checked').length,t=(document.getElementById('oc-tipo')||{}).value;var el=document.getElementById('oc-aulas');if(!el)return;if(!n){el.textContent='Marque ao menos um dia da semana.';return}
   var g=function(id){return (document.getElementById(id)||{}).value},dias=[].map.call(document.querySelectorAll('.oc-dia:checked'),function(x){return x.value});
@@ -935,14 +931,15 @@ function iniciar(){
 iniciar();
 })();
 
-// cabe o relatório numa única folha A4: mede a altura na largura da folha e reduz o zoom se precisar
+// relatório em até 3 folhas A4: reduz o zoom só o necessário para caber em 1 a 3 páginas
 
 function imprimirUmaPagina(){
   var B=document.body,W=720,H=1000,z=1,i,st=document.createElement('style');
   st.textContent='.wrap-top,.status-line,.acoes-prof,.toast,#p-busca{display:none!important}#rel-cab{display:block!important}';
   document.head.appendChild(st);
   var w0=B.style.width,z0=B.style.zoom;
-  for(i=0;i<4;i++){B.style.zoom=1;B.style.width=(W/z)+'px';var h=B.scrollHeight;var nz=Math.min(1,H/h);if(Math.abs(nz-z)<0.01){z=nz;break}z=nz}
+  B.style.width=W+'px';var h0=B.scrollHeight,pg=Math.min(3,Math.max(1,Math.ceil(h0/H)));
+  for(i=0;i<4;i++){B.style.zoom=1;B.style.width=(W/z)+'px';var h=B.scrollHeight;var nz=Math.min(1,pg*H*0.94/h);if(Math.abs(nz-z)<0.01){z=nz;break}z=nz}
   B.style.width=(W/z)+'px';B.style.zoom=z;st.remove();
   var volta=function(){B.style.width=w0;B.style.zoom=z0;window.removeEventListener('afterprint',volta)};
   window.addEventListener('afterprint',volta);window.print();setTimeout(volta,1500);
