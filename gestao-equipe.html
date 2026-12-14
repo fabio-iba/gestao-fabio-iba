@@ -662,6 +662,31 @@ function datasEmp(c){var G=S.gd.gradeEntregas||{},n=String(c.modulo||'').replace
   if(!ini)return [];var sem=Number(c.ordem)===2?[2,4,6,8]:Number(c.ordem)===1?[1,3,5,7]:[1,2,3,4,5,6,7,8],off={sem2:0,sem3:1,sem4:2,sem5:3,sem6:4},out=[];
   sem.forEach(function(w){(c.diasSemana||[]).forEach(function(k){if(off[k]!=null)out.push(isoAdd(ini,(w-1)*7+off[k]))})});return out.sort()}
 function txtDatas(c,curto){var ds=datasEmp(c);return ds.length?ds.map(function(d){return curto?br(d).slice(0,5):br(d)}).join(curto?' · ':', '):''}
+// encaminha por e-mail o mesmo conteúdo do relatório em PDF (texto por seções; tabelas como "coluna: valor")
+function emailRelatorio(){
+  var main=document.getElementById('main');if(!main)return;
+  var lim=function(t){return String(t||'').replace(/\s+/g,' ').trim()},L=[],ign='.acoes-prof,.wrap-top,button,script,style,[hidden]';
+  var tit=lim((document.querySelector('#rel-cab h1')||{}).textContent)||'Gestão Docente';
+  function vis(el){return el.offsetParent!==null||el.tagName==='TABLE'}
+  function walk(el){
+    if(el.nodeType!==1||el.matches(ign)||!vis(el))return;
+    var t=el.tagName;
+    if(el.id==='rel-cab')return;
+    if(/^H[1-4]$/.test(t)){L.push('','== '+lim(el.textContent).toUpperCase()+' ==');return}
+    if(t==='TABLE'){var hs=[].map.call(el.querySelectorAll('thead th'),function(x){return lim(x.textContent)});
+      [].forEach.call(el.querySelectorAll('tbody tr'),function(tr){var cs=[].map.call(tr.children,function(td,i){var cl=td.cloneNode(true);[].forEach.call(cl.querySelectorAll('button,a[href^="mailto"]'),function(x){x.remove()});var v=lim(cl.textContent);return v?(hs[i]?hs[i]+': ':'')+v:''}).filter(Boolean);if(cs.length)L.push('• '+cs.join(' | '))});return}
+    if(t==='P'&&!el.closest('table')){var v=lim(el.textContent);if(v)L.push(v);return}
+    if(el.classList&&(el.classList.contains('kpi')||el.classList.contains('lin')||el.classList.contains('linha'))&&!el.querySelector('table')){var v2=lim(el.innerText);if(v2){L.push('- '+v2);return}}
+    [].forEach.call(el.children,walk);
+  }
+  walk(main);
+  var sub=(document.querySelector('#rel-cab p')||{}).textContent||'';
+  var corpo='Olá,\n\nSegue o relatório "'+tit+'" ('+lim(sub)+').\n'+L.join('\n').replace(/\n{3,}/g,'\n\n')+'\n\nAtenciosamente,\nProf. Fabio Luiz Iba\nCoordenador de Curso EAD\n44 99861-3528\nfabio.iba@unicesumar.edu.br';
+  var assunto=tit+' · '+br(hoje());
+  try{navigator.clipboard.writeText(corpo).catch(function(){})}catch(e){}
+  var a=document.createElement('a');a.href='mailto:?subject='+encodeURIComponent(assunto)+'&body='+encodeURIComponent(corpo);a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
+  toast('O Outlook foi aberto com o relatório no corpo do e-mail. Se o texto aparecer cortado, apague o corpo e cole com Ctrl + V: o relatório completo também foi copiado.');
+}
 function aulasForm(){var n=document.querySelectorAll('.oc-dia:checked').length,t=(document.getElementById('oc-tipo')||{}).value;var el=document.getElementById('oc-aulas');if(!el)return;if(!n){el.textContent='Marque ao menos um dia da semana.';return}
   var g=function(id){return (document.getElementById(id)||{}).value},dias=[].map.call(document.querySelectorAll('.oc-dia:checked'),function(x){return x.value});
   var ds=txtDatas({modulo:g('oc-mod'),ordem:g('oc-ord'),diasSemana:dias},false);
@@ -858,7 +883,7 @@ function render(){
   setTimeout(function(){if(document.getElementById('oc-aulas'))aulasForm()},0);
   var TIT={pvis:'Painel',plista:S.ficha?'Ficha do professor':'Pessoas e jornada',pcarga:'Alocações e carga',pent:'Entregas',pproj:'Projetos'};
   var fm=document.querySelector('label[for="f-mod"]');if(fm)fm.style.display=(S.area!=='prof'&&(S.tab==='pessoas'||S.tab==='proj'))?'none':'';
-  var barra=S.area==='prof'?'<div id="rel-cab"><h1>Gestão Docente · '+esc(TIT[S.tab]||'')+'</h1><p>Professores formadores e regentes · emitido em '+br(hoje())+'</p></div><div class="acoes-prof" style="display:flex;justify-content:flex-end;gap:10px;margin-bottom:10px"><button class="btn-redondo" type="button" data-oc="novo" aria-label="Incluir disciplina de outra coordenação" title="Incluir disciplina de outra coordenação"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button class="btn-redondo" type="button" data-imprimir="1" aria-label="Gerar relatório em PDF" title="Gerar relatório em PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5"/><path d="M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M7 14h10v7H7z"/></svg></button></div>'+((S.editCoord&&!S.ficha)?htmlFormCoord(''):''):'';
+  var barra=S.area==='prof'?'<div id="rel-cab"><h1>Gestão Docente · '+esc(TIT[S.tab]||'')+'</h1><p>Professores formadores e regentes · emitido em '+br(hoje())+'</p></div><div class="acoes-prof" style="display:flex;justify-content:flex-end;gap:10px;margin-bottom:10px"><button class="btn-redondo" type="button" data-oc="novo" aria-label="Incluir disciplina de outra coordenação" title="Incluir disciplina de outra coordenação"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button class="btn-redondo" type="button" data-emailrel="1" aria-label="Encaminhar relatório por e-mail" title="Encaminhar relatório por e-mail"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></button><button class="btn-redondo" type="button" data-imprimir="1" aria-label="Gerar relatório em PDF" title="Gerar relatório em PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5"/><path d="M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M7 14h10v7H7z"/></svg></button></div>'+((S.editCoord&&!S.ficha)?htmlFormCoord(''):''):'';
   if(S.medEdit==='__novo__'){$('#view').innerHTML='<button type="button" data-mededit="" class="lk" style="margin:6px 0 12px">← Voltar</button>'+formPessoa({papel:S.novoPapel||'formador'});return}
   if(S.area==='med'&&S.medFicha){$('#view').innerHTML=htmlFichaMed(S.medFicha);return}
   $('#view').innerHTML=barra+{geral:htmlPainel,pessoas:htmlPessoas,aloc:htmlAloc,proj:htmlProjetos,plan:htmlPlan,sem:htmlSem,comp:htmlComp,equipe:htmlEquipe,hor:htmlHor,pvis:htmlPVis,plista:htmlPLista,pcarga:htmlPCarga,pent:htmlPEnt,pproj:htmlProjetos}[S.tab]();
@@ -867,6 +892,7 @@ document.addEventListener('click',function(ev){
   var b=ev.target.closest('button');if(!b)return;
   if(b.hasAttribute('data-area')){S.area=b.dataset.area;S.tab=S.area==='prof'?'pvis':'geral';S.ficha='';try{history.replaceState(null,'',S.area?'#'+S.area:location.pathname)}catch(e){}render();window.scrollTo(0,0)}
   else if(b.dataset.tab){S.tab=b.dataset.tab;S.medFicha='';render()}
+  else if(b.dataset.emailrel){emailRelatorio()}
   else if(b.dataset.imprimir){var t0=document.title;document.title='Gestão Docente - relatório '+br(hoje()).replace(/\//g,'-');imprimirUmaPagina();setTimeout(function(){document.title=t0},500)}
   else if(b.dataset.oc){var o=b.dataset.oc;if(o==='novo')S.editCoord='novo';else if(o==='editar')S.editCoord=b.dataset.id;else if(o==='cancelar')S.editCoord='';else if(o==='salvar'){salvarFormCoord(b.dataset.pid);return}else if(o==='excluir'){excluirCoord(b.dataset.id,b);return}render();var f=document.getElementById('oc-curso');if(f)f.focus()}
   else if(b.dataset.ficha!==undefined){S.editCoord='';S.ficha=b.dataset.ficha;if(S.ficha)S.tab='plista';render();window.scrollTo(0,0)}
@@ -910,6 +936,7 @@ iniciar();
 })();
 
 // cabe o relatório numa única folha A4: mede a altura na largura da folha e reduz o zoom se precisar
+
 function imprimirUmaPagina(){
   var B=document.body,W=720,H=1000,z=1,i,st=document.createElement('style');
   st.textContent='.wrap-top,.status-line,.acoes-prof,.toast,#p-busca{display:none!important}#rel-cab{display:block!important}';
