@@ -677,6 +677,7 @@ tr.dist-row[hidden]{display:none}
 
   <main id="conteudo"></main>
   <section class="lt-mod" id="linhaMod" hidden style="margin-top:22px"></section>
+  <section class="lt-mod" id="resumoEnt" hidden style="margin-top:22px"></section>
 </div>
 
 <dialog id="dlg" aria-labelledby="dlg-titulo"></dialog>
@@ -1108,7 +1109,7 @@ function draw(){
   var adm=S.isAdmin&&S.canWrite;
   $('#btnAloc').hidden=!adm;
   var cont=$('#conteudo');
-  function esconder(){$('#kpis').hidden=true;$('#linhaMod').hidden=true;$('#avisosUrg').hidden=true;$('#filtros').hidden=true;$('#subtabs').hidden=true;$('#filtrobox').hidden=true}
+  function esconder(){$('#kpis').hidden=true;$('#linhaMod').hidden=true;$('#resumoEnt').hidden=true;$('#avisosUrg').hidden=true;$('#filtros').hidden=true;$('#subtabs').hidden=true;$('#filtrobox').hidden=true}
 
   if(S.noDb){
     esconder();$('#resumo').textContent='';
@@ -1145,6 +1146,7 @@ function draw(){
   if(ctx.length)desenharFiltros(base,painel?'painel':'disc');
   $('#kpis').hidden=!painel||!base.length;
   var lm=painel?htmlLinhaMod():'';$('#linhaMod').hidden=!lm;if(lm)setHTML($('#linhaMod'),lm);
+  var re=painel?htmlResumoEntregas():'';$('#resumoEnt').hidden=!re;if(re)setHTML($('#resumoEnt'),re);
   if(painel&&base.length)desenharKpis(base);
   $('#filtrobox').hidden=!ctx.length;
   setHTML(cont,painel?(modoAtraso?htmlAtrasadas(base):htmlPainel(base)):htmlCadastros());
@@ -1543,6 +1545,26 @@ function geCampo(docId,caminho,doc,adm,travado){
   var v=geValor(doc,caminho),fn=/\.prazo$|\.entregue$/.test(caminho)?'':ferNome(v);
   return '<input type="date" class="ge-cel" data-ge-id="'+esc(docId)+'" data-ge-path="'+esc(caminho)+'" value="'+esc(v)+'"'+(adm&&!travado?'':' disabled')+(travado?' data-ge-travado="1"':'')+'>'
     +(fn?'<div class="ge-fer" title="Aula em feriado/ponte: gravar com antecedência">⚑ '+esc(fn)+'</div>':'');
+}
+// quadro geral de prazos de entrega (iguais para todos os professores) dos módulos 51 a 54
+function htmlResumoEntregas(){
+  var ITENS=[['mapaAe1','Mapa','01 atividade'],['ae2Ae3','AE2 e AE3','10 + 10 objetivas'],['discursiva','Atividade Discursiva','01 atividade'],['estudoCaso','Estudo de caso','01 vídeo + 01 slide'],['videosMapa','Vídeo explicativo do Mapa','01 vídeo'],['slides','04 Slides + Roteiro','04 slides']];
+  var COR=[['#2F6FDB','#EAF1FD'],['#13875A','#E5F5EE'],['#B23A8A','#FBEAF5'],['#C2581B','#FDEFE5']];
+  var h=hoje(),mods=GE_MODS.map(function(m,i){var d=S.data.gradeEntregas[geDocId(m)]||{};return {m:m,d:d,c:COR[i%4]}});
+  if(!mods.some(function(x){return x.d.d1||x.d.d2}))return '';
+  var todas=[];mods.forEach(function(x){ITENS.forEach(function(it){['d1','d2'].forEach(function(k){var v=geValor(x.d,k+'.'+it[0]+'.prazo');if(v&&v>=h)todas.push(v)})})});
+  var prox=todas.sort()[0]||'';
+  var dias=function(a){return Math.round((new Date(a+'T12:00:00')-new Date(h+'T12:00:00'))/864e5)};
+  var chip=function(v,rot){if(!v)return '<span class="re-c re-v">—</span>';var dd=dias(v),cl=dd<0?'re-p':(v===prox?'re-n':(dd<=7?'re-a':''));
+    return '<span class="re-c '+cl+'" title="'+(dd<0?'Prazo encerrado':dd===0?'Vence hoje':'Faltam '+dd+' dias')+'">'+(rot?'<i>'+rot+'</i>':'')+(dd<0?'✓ ':'')+fmtBR(v)+'</span>'};
+  var cel=function(x,it){var a=geValor(x.d,'d1.'+it[0]+'.prazo'),b=geValor(x.d,'d2.'+it[0]+'.prazo');
+    return (!b||a===b)?chip(a):(!a?chip(b):chip(a,'1ª')+chip(b,'2ª'))};
+  var cab=mods.map(function(x){var ini=x.d.inicio?fmtBR(isoSegunda(x.d.inicio)):'';return '<th style="color:'+x.c[0]+';background:'+x.c[1]+';border-top:3px solid '+x.c[0]+'"><b>'+esc(x.m)+'</b>'+'<small>'+(ini?'início '+ini:'início a definir')+'</small>'+'</th>'}).join('');
+  var lin=ITENS.map(function(it){return '<tr><th class="re-i"><b>'+esc(it[1])+'</b><small>'+esc(it[2])+'</small></th>'+mods.map(function(x){return '<td>'+cel(x,it)+'</td>'}).join('')+'</tr>'}).join('');
+  return '<style>.re{width:100%;border-collapse:separate;border-spacing:6px 4px;table-layout:fixed}.re col.c0{width:240px}.re thead th{padding:9px 6px;border-radius:10px;text-align:center;font-size:13px}.re thead th small{display:block;font-weight:500;font-size:10.5px;opacity:.8;margin-top:2px}.re-i{text-align:left;padding:8px 4px;font-size:13px;color:#1B2A44;border-bottom:1px solid #EEF2F6}.re-i small{display:block;font-weight:400;color:#6B7A90;font-size:11px}.re td{text-align:center;border-bottom:1px solid #EEF2F6;padding:6px 2px}.re-c{display:inline-block;min-width:96px;padding:5px 10px;margin:2px;border-radius:999px;background:#F1F5F9;color:#1B2A44;font-weight:700;font-size:12.5px}.re-c i{font-style:normal;font-weight:600;color:#6B7A90;margin-right:5px;font-size:11px}.re-c.re-p{background:#F8FAFC;color:#94A3B8;font-weight:500}.re-c.re-a{background:#FFF1E6;color:#B45309}.re-c.re-n{background:#0E6E7A;color:#fff}.re-c.re-n i{color:#CDEDEF}.re-c.re-v{background:transparent;color:#CBD5E1}.re-leg{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:#6B7A90;margin-top:10px}.re-leg span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px;background:var(--c)}</style>'
+   +'<div class="lt-h"><b>Prazos de entrega dos professores</b><span class="lt-per">mesmas datas para todos os professores'+(prox?' · próximo prazo: <b style="color:#0E6E7A">'+fmtBR(prox)+'</b>':'')+'</span></div>'
+   +'<div style="overflow-x:auto"><table class="re"><colgroup><col class="c0"><col><col><col><col></colgroup><thead><tr><th style="background:transparent"></th>'+cab+'</tr></thead><tbody>'+lin+'</tbody></table></div>'
+   +'<div class="re-leg"><span style="--c:#0E6E7A">Próximo prazo</span><span style="--c:#F59E0B">Vence em até 7 dias</span><span style="--c:#E2E8F0">A vencer</span><span style="--c:#CBD5E1">✓ Prazo encerrado</span><span style="--c:transparent;margin-left:-15px">· 1ª / 2ª = datas diferentes por disciplina</span></div>';
 }
 function htmlGradeEntregas(){
   var adm=S.isAdmin&&S.canWrite;
