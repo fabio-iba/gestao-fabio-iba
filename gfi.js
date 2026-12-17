@@ -422,7 +422,29 @@
       }).catch(function (e) { alert('Não foi possível gerar o link: ' + (e && e.message)); });
     }, 1200);
   }
-  window.GFI = { entrar: entrar, sair: sair, temChave: function () { return !!lsGet(KEY_LS); }, leitor: function () { return LEITOR; }, api: api, trocarChave: trocarChave, imgUrl: imgUrl, db: db };
+  function atualizar() {
+    var cols = Object.keys(ouvintes);
+    return (cols.length ? carregar(cols) : Promise.resolve());
+  }
+  document.addEventListener('DOMContentLoaded', function () {
+    if (window.GFI_SEM_ATUALIZAR) return;
+    var st = document.createElement('style');
+    st.textContent = '#gfiAtualizar{position:fixed;left:16px;bottom:16px;z-index:9990;display:flex;align-items:center;gap:6px;border:1px solid #CBD5E1;background:#fff;color:#0F6E7A;border-radius:999px;padding:8px 14px;font:700 13px system-ui,sans-serif;box-shadow:0 4px 14px rgba(15,23,42,.12);cursor:pointer}#gfiAtualizar:hover{background:#F0FDFA}#gfiAtualizar.gira svg{animation:gfiGira .8s linear infinite}@keyframes gfiGira{to{transform:rotate(360deg)}}@media print{#gfiAtualizar{display:none}}';
+    document.head.appendChild(st);
+    var b = document.createElement('button');
+    b.id = 'gfiAtualizar'; b.type = 'button'; b.title = 'Buscar os dados mais recentes da planilha';
+    b.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span>Atualizar</span>';
+    b.onclick = function () {
+      if (b.classList.contains('gira')) return;
+      b.classList.add('gira'); b.lastChild.textContent = 'Atualizando...';
+      atualizar().then(function () { b.lastChild.textContent = 'Atualizado ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); },
+        function (e) { b.lastChild.textContent = 'Falhou, tente de novo'; aviso(e && e.message || 'Falha ao atualizar'); })
+        .then(function () { b.classList.remove('gira'); setTimeout(function () { b.lastChild.textContent = 'Atualizar'; }, 4000); });
+    };
+    document.body.appendChild(b);
+  });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && Object.keys(ouvintes).length && !escritasEmCurso) carregar(Object.keys(ouvintes)).catch(function () {}); });
+  window.GFI = { atualizar: atualizar, entrar: entrar, sair: sair, temChave: function () { return !!lsGet(KEY_LS); }, leitor: function () { return LEITOR; }, api: api, trocarChave: trocarChave, imgUrl: imgUrl, db: db };
 })();
 
 /* Botão "casa" de todos os painéis leva à página inicial (index.html) */
