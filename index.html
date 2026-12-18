@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><script>window.GFI_APP='inicio';window.GFI_LS=[]</script><script src="config.js?v=6"></script><script src="gfi.js?v=16a"></script><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+<!doctype html><html><head><meta charset=utf8><script>window.GFI_APP='inicio';window.GFI_LS=[]</script><script src="config.js?v=6"></script><script src="gfi.js?v=16b"></script><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
 </style></head><body>
 <title>Gestão Fabio Iba</title>
 <style id="hub-style">
@@ -478,7 +478,7 @@ a.card:hover{transform:translateY(-2px);box-shadow:0 16px 32px -20px rgba(15,23,
       var m=ms.filter(function(x){return (p.email&&norm(x.email)===norm(p.email))||norm(x.nome)===norm(p.nome)})[0]||{};
       if(!tem(p.email)||(!tem(p.celular)&&!tem(m.celular)))return true;if(p.externo)return false;
       if(!tem(p.matricula)||!tem(p.aniversario)||!tem(p.admissao))return true;
-      return p.papel!=='mediador'&&(!tem(p.contrato)||!tem(m.titulacao)||!tem(m.lattes))}).length;marcar()}).catch(function(){})}
+      return p.papel!=='mediador'&&(!tem(p.contrato)||(!tem(p.titulacao)&&!tem(m.titulacao))||(!tem(p.lattes)&&!tem(m.lattes)))}).length;marcar()}).catch(function(){})}
   new MutationObserver(marcar).observe(document.getElementById('grid'),{childList:true});
   checar();setInterval(function(){if(!document.hidden)checar()},120000);
 })();
