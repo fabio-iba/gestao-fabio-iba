@@ -1300,7 +1300,7 @@ function coordsVisiveis(){
   });
 }
 function htmlPainel(base){
-  var KC=coordsVisiveis();
+  var KC=[]; // disciplinas de outros cursos (professores emprestados) não entram na Gestão das Entregas
   // alocações ainda sem entregas (ex.: criadas pela Distribuição) também aparecem no painel
   var AX=S.f.status?[]:Object.keys(S.data.alocacoes).map(function(k){return S.data.alocacoes[k]}).filter(function(a){
     var d=S.data.disciplinas[a.disciplinaId];if(!d)return false;
