@@ -857,12 +857,27 @@ document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.targe
   else if(b.dataset.novap){novaPessoa(b.dataset.novap)}
   else if(b.dataset.pjnovo){var i=document.getElementById('pj-novo'),n=(i&&i.value||'').trim();if(!n)return;if(PROJ_PADRAO.indexOf(n)<0)PROJ_PADRAO.push(n);render()}});
 
+// cadastro incompleto: o que falta em cada pessoa (mediador, formador e regente); convidados de outra coordenação só precisam de e-mail e celular
+function faltasDe(p){var m=membroReg(p)||{},f=[];var tem=function(v){return v!=null&&String(v).trim()!==''};
+  if(!tem(p.email))f.push('e-mail');if(!tem(p.celular)&&!tem(m.celular))f.push('celular');
+  if(p.externo)return f;
+  if(!tem(p.matricula))f.push('matrícula');if(!tem(p.aniversario))f.push('nascimento');if(!tem(p.admissao))f.push('admissão');
+  if(p.papel!=='mediador'){if(!tem(p.contrato))f.push('contrato');if(!tem(m.titulacao))f.push('titulação');if(!tem(m.lattes))f.push('Lattes')}
+  return f}
+function listaFaltas(){var P=S.gd.pessoas||{};return Object.keys(P).map(function(k){var p=Object.assign({id:k},P[k]);return {p:p,f:faltasDe(p)}}).filter(function(x){return x.f.length&&x.p.nome}).sort(function(a,b){return (a.p.papel==='mediador')-(b.p.papel==='mediador')||a.p.nome.localeCompare(b.p.nome,'pt-BR')})}
+function htmlFaltas(L){if(!L.length)return '';
+  var grp=function(tit,cor,l){return l.length?'<div style="margin-top:14px"><div style="font-size:12px;font-weight:800;letter-spacing:.04em;color:'+cor+';margin-bottom:6px">'+tit+' · '+l.length+'</div>'+l.map(function(x){var ehM=x.p.papel==='mediador';
+      return '<div style="display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid #EEF2F6"><span style="width:8px;height:8px;border-radius:50%;background:#DC2626;flex:none"></span><button type="button" data-falta="'+(ehM?'med':'prof')+'|'+esc(x.p.id)+'" style="border:0;background:none;padding:0;font:inherit;font-weight:700;color:#1B2A44;cursor:pointer;text-align:left;min-width:260px">'+esc(x.p.nome)+(x.p.externo?' <span class="mut" style="font-weight:500">· outra coordenação</span>':'')+'</button><span style="display:flex;gap:6px;flex-wrap:wrap">'+x.f.map(function(c){return '<span style="background:#FEF2F2;color:#B91C1C;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600">'+esc(c)+'</span>'}).join('')+'</span></div>'}).join('')+'</div>':''};
+  var pr=L.filter(function(x){return x.p.papel!=='mediador'}),md=L.filter(function(x){return x.p.papel==='mediador'});
+  return '<div class="card" style="padding:18px 20px;margin-top:20px;max-width:676px;box-sizing:border-box"><div style="display:flex;align-items:center;gap:10px"><span style="width:10px;height:10px;border-radius:50%;background:#DC2626"></span><b style="font-size:15px">Cadastros com informação faltando · '+L.length+'</b><span class="mut" style="font-size:12.5px">Clique no nome para abrir a ficha. Titulação e Lattes vêm da Gestão Regulatória.</span></div>'
+    +grp('FORMADORES E REGENTES','#5B4BD6',pr)+grp('MEDIADORES','#0F6E7A',md)+'</div>'}
 function htmlEscolha(){
-  var card=function(area,tit,txt,cor,fundo,ico){return '<button type="button" class="esc-mini" data-area="'+area+'" title="'+txt+'"><span class="esc-mi" style="background:'+cor+'">'+ico+'</span><span class="esc-mt"><small style="color:'+cor+'">'+'PROFESSOR'+'</small><b>'+tit+'</b></span></button>'};
+  var LF=listaFaltas(),nF={med:LF.filter(function(x){return x.p.papel==='mediador'}).length,prof:LF.filter(function(x){return x.p.papel!=='mediador'}).length};
+  var card=function(area,tit,txt,cor,fundo,ico){return '<button type="button" class="esc-mini" data-area="'+area+'" title="'+txt+'" style="position:relative">'+(nF[area]?'<span title="'+nF[area]+' com informação faltando" style="position:absolute;top:12px;right:14px;min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:999px;background:#DC2626;color:#fff;font-size:11.5px;font-weight:800;display:grid;place-items:center">'+nF[area]+'</span>':'')+'<span class="esc-mi" style="background:'+cor+'">'+ico+'</span><span class="esc-mt"><small style="color:'+cor+'">'+'PROFESSOR'+'</small><b>'+tit+'</b></span></button>'};
   return '<style>.esc-minis{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,330px));gap:16px}.esc-mini{display:flex;align-items:center;gap:16px;background:#fff;border:1px solid #E4E8EE;border-radius:18px;padding:18px 20px;cursor:pointer;text-align:left;font:inherit;transition:box-shadow .15s,transform .15s}.esc-mini:hover{box-shadow:0 6px 18px rgba(15,40,60,.08);transform:translateY(-1px)}.esc-mi{flex:none;width:48px;height:48px;border-radius:12px;display:grid;place-items:center;color:#fff}.esc-mi svg{width:24px;height:24px}.esc-mt small{display:block;font-size:11px;font-weight:800;letter-spacing:.08em;margin-bottom:3px}.esc-mt b{font-size:17px;color:#1B1F2A}</style><div class="esc-minis">'
    +card('med','Mediador','Painel da equipe, pessoas e jornada, alocações e entregas, projetos e a ficha de cada mediador.','#0F6E7A','#DDF1F1','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 19c0-3 2.7-5 6-5s6 2 6 5"/><path d="M15 14.2c.6-.1 1.3-.2 2-.2 2.4 0 4 1.5 4 4"/></svg>')
    +card('prof','Formador e regente','Equipe de formadores e regentes, contrato em aulas e disciplinas de cada um no módulo.','#5B4BD6','#ECE9FC','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-4 9 4-9 4-9-4z"/><path d="M7 11v4.5c0 1.4 2.2 2.5 5 2.5s5-1.1 5-2.5V11"/><path d="M21 9v5"/></svg>')
-   +'</div>';
+   +'</div>'+htmlFaltas(LF);
 }
 function render(){
   TABS=S.area==='prof'?TABS_PROF:TABS_MED;
@@ -886,6 +901,7 @@ function render(){
 }
 document.addEventListener('click',function(ev){
   var b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.falta){var fx=b.dataset.falta.split('|');S.ficha='';S.medFicha='';S.medEdit='';if(fx[0]==='med'){S.area='med';S.tab='pessoas';S.medFicha=fx[1]}else{S.area='prof';S.tab='plista';S.ficha=fx[1]}render();window.scrollTo(0,0);return}
   if(b.hasAttribute('data-area')){S.area=b.dataset.area;S.tab=S.area==='prof'?'pvis':'geral';S.ficha='';try{history.replaceState(null,'',S.area?'#'+S.area:location.pathname)}catch(e){}render();window.scrollTo(0,0)}
   else if(b.dataset.tab){S.tab=b.dataset.tab;S.medFicha='';render()}
   else if(b.dataset.emailrel){emailRelatorio()}

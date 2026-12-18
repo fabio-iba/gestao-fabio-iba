@@ -461,6 +461,28 @@ a.card:hover{transform:translateY(-2px);box-shadow:0 16px 32px -20px rgba(15,23,
 })();
 </script>
 
+<script id="faltas-script">
+/* bolinha vermelha no card da Gestão Docente quando há professor ou mediador com cadastro incompleto (mesma regra da Gestão Docente) */
+(function(){
+  if(!window.GFI||!GFI.temChave||!GFI.temChave())return;
+  var n=0;
+  function norm(t){return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()}
+  function tem(v){return v!=null&&String(v).trim()!==''}
+  function marcar(){var a=document.querySelector('#grid a.card[href="gestao-equipe.html"]');if(!a)return;var b=a.querySelector('.falta-dot');
+    if(!n){if(b)b.remove();return}
+    if(!b){b=document.createElement('span');b.className='falta-dot';b.style.cssText='position:absolute;top:12px;right:12px;min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:999px;background:#DC2626;color:#fff;font:800 11.5px system-ui,sans-serif;display:grid;place-items:center;z-index:2;box-shadow:0 0 0 2px #fff';if(getComputedStyle(a).position==='static')a.style.position='relative';a.appendChild(b)}
+    b.textContent=n;b.title=n+' cadastro(s) com informação faltando'}
+  function checar(){Promise.all([GFI.api('listMany',{app:'gd',cols:['pessoas']}),GFI.api('listMany',{app:'reg',cols:['membros']}).catch(function(){return {}})]).then(function(r){
+    var ms=(r[1].membros||[]).map(function(d){return d.data||{}});
+    n=(r[0].pessoas||[]).map(function(d){return d.data||{}}).filter(function(p){if(!p.nome)return false;
+      var m=ms.filter(function(x){return (p.email&&norm(x.email)===norm(p.email))||norm(x.nome)===norm(p.nome)})[0]||{};
+      if(!tem(p.email)||(!tem(p.celular)&&!tem(m.celular)))return true;if(p.externo)return false;
+      if(!tem(p.matricula)||!tem(p.aniversario)||!tem(p.admissao))return true;
+      return p.papel!=='mediador'&&(!tem(p.contrato)||!tem(m.titulacao)||!tem(m.lattes))}).length;marcar()}).catch(function(){})}
+  new MutationObserver(marcar).observe(document.getElementById('grid'),{childList:true});
+  checar();setInterval(function(){if(!document.hidden)checar()},120000);
+})();
+</script>
 <script id="resumo-script">
 (function(){
   if(!window.GFI||!GFI.temChave||!GFI.temChave())return;
