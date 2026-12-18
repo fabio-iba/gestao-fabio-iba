@@ -429,7 +429,7 @@
   document.addEventListener('DOMContentLoaded', function () {
     if (window.GFI_SEM_ATUALIZAR) return;
     var st = document.createElement('style');
-    st.textContent = '#gfiAtualizar{position:fixed;left:16px;bottom:16px;z-index:9990;display:flex;align-items:center;gap:6px;border:1px solid #CBD5E1;background:#fff;color:#0F6E7A;border-radius:999px;padding:8px 14px;font:700 13px system-ui,sans-serif;box-shadow:0 4px 14px rgba(15,23,42,.12);cursor:pointer}#gfiAtualizar:hover{background:#F0FDFA}#gfiAtualizar.gira svg{animation:gfiGira .8s linear infinite}@keyframes gfiGira{to{transform:rotate(360deg)}}@media print{#gfiAtualizar{display:none}}';
+    st.textContent = '#gfiAtualizar{position:fixed;right:16px;bottom:16px;z-index:9990;display:flex;align-items:center;gap:6px;border:1px solid #CBD5E1;background:#fff;color:#0F6E7A;border-radius:999px;padding:8px 14px;font:700 13px system-ui,sans-serif;box-shadow:0 4px 14px rgba(15,23,42,.12);cursor:pointer}#gfiAtualizar:hover{background:#F0FDFA}#gfiAtualizar.gira svg{animation:gfiGira .8s linear infinite}@keyframes gfiGira{to{transform:rotate(360deg)}}@media print{#gfiAtualizar{display:none}}';
     document.head.appendChild(st);
     var b = document.createElement('button');
     b.id = 'gfiAtualizar'; b.type = 'button'; b.title = 'Buscar os dados mais recentes da planilha';
